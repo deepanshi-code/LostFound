@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { one, query } from '../db.js';
-import { signToken, requireAuth } from '../auth.js';
+import { isAdminEmail, requireAuth, signToken, SUSPENDED } from '../auth.js';
 import { sendCode } from '../mailer.js';
 
 const router = Router();
@@ -33,7 +33,13 @@ const authLimiter = rateLimit({
   message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
 });
 
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, notify_email: u.notify_email });
+const publicUser = (u) => ({
+  id: u.id, name: u.name, email: u.email, phone: u.phone, notify_email: u.notify_email, is_admin: isAdminEmail(u.email),
+});
+// Logs the user in, unless a moderator has suspended the account
+const startSession = (res, user) => (user.banned
+  ? res.status(403).json({ error: SUSPENDED, suspended: true })
+  : res.json({ token: signToken(user), user: publicUser(user) }));
 const findUser = (email) => one('SELECT * FROM users WHERE email = $1', [normEmail(email)]);
 const normEmail = (email) => String(email || '').trim().toLowerCase();
 const hashCode = (code) => crypto.createHash('sha256').update(String(code)).digest('hex');
@@ -124,7 +130,7 @@ router.post('/login', authLimiter, async (req, res) => {
       needsVerification: true, email: user.email, warning,
     });
   }
-  res.json({ token: signToken(user), user: publicUser(user) });
+  startSession(res, user);
 });
 
 router.post('/verify', authLimiter, async (req, res) => {
@@ -136,7 +142,7 @@ router.post('/verify', authLimiter, async (req, res) => {
   if (error) return res.status(400).json({ error });
 
   await query('UPDATE users SET email_verified = TRUE WHERE id = $1', [user.id]);
-  res.json({ token: signToken(user), user: publicUser(user) });
+  startSession(res, user);
 });
 
 router.post('/resend', authLimiter, async (req, res) => {
@@ -177,7 +183,7 @@ router.post('/reset', authLimiter, async (req, res) => {
 
   // Receiving the code also proves they own the email
   await query('UPDATE users SET password_hash = $1, email_verified = TRUE WHERE id = $2', [bcrypt.hashSync(password, 10), user.id]);
-  res.json({ token: signToken(user), user: publicUser(user) });
+  startSession(res, user);
 });
 
 router.get('/me', requireAuth, async (req, res) => {

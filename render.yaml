@@ -44,6 +44,9 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Moderators, by email (comma-separated). Fill in the dashboard.
+      - key: ADMIN_EMAILS
+        sync: false
 
   # The web app, built from mobile/ as a static site (free static sites don't sleep)
   - type: web

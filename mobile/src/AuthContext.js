@@ -40,7 +40,7 @@ export function AuthProvider({ children }) {
           setUser(user);
         }
       } catch (e) {
-        if (e.status === 401) await signOut();
+        if (e.status === 401 || e.data?.suspended) await signOut();
       } finally {
         setLoading(false);
       }

@@ -96,6 +96,21 @@ export async function initDb() {
     -- Added later, so existing databases get it too (on by default)
     ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_email BOOLEAN NOT NULL DEFAULT TRUE;
 
+    -- Moderation: suspended accounts, posts hidden from the feed, and reports from users
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE items ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+      reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reason      TEXT NOT NULL CHECK (reason IN ('spam', 'offensive', 'fake', 'personal_info', 'other')),
+      note        TEXT NOT NULL DEFAULT '',
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (item_id, reporter_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_reports_item ON reports (item_id);
+
     CREATE INDEX IF NOT EXISTS idx_items_type_status ON items (type, status);
     CREATE INDEX IF NOT EXISTS idx_claims_item ON claims (item_id);
     CREATE INDEX IF NOT EXISTS idx_email_codes_user ON email_codes (user_id, purpose);

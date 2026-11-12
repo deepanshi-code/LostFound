@@ -16,6 +16,7 @@ Log in with a demo account (password `demo1234`): `rohan@campus.test` or `aisha@
 - **Automatic matching** of lost reports against found reports.
 - **Ownership check.** Claimants must describe a detail that isn't in the post.
 - **Privacy by default.** Email and phone are shared only after the poster approves.
+- **Abuse protection.** Daily limits (10 posts and 20 responses per person) and a short burst limit. Anyone can report a post, and a post reported by 3 people is hidden until a moderator reviews it. Moderators can hide, restore or delete posts and suspend accounts (a suspension logs the person out at once and hides their posts).
 - **Email notifications** when someone responds to your post, when your response is approved or declined, and when a new post looks like a match for yours. Each email links straight to the item. Can be turned off in Profile.
 - **Light, dark and system themes.**
 
@@ -77,6 +78,8 @@ Copy `backend/.env.example` to `backend/.env`:
 | `ALLOWED_EMAIL_DOMAIN` | Only these email domains can sign up, comma-separated, e.g. `geu.ac.in,gehu.ac.in`. The match is exact: subdomains and look-alikes are rejected. Empty means anyone can sign up. |
 | `BREVO_API_KEY` | Sends codes through Brevo's HTTPS API (free: 300 emails a day). Needed on Render's free plan, which blocks SMTP. Takes priority over SMTP. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mail server for verification and reset codes (fine locally). If no email is configured, codes are printed in the backend terminal. |
+| `ADMIN_EMAILS` | Moderator accounts, comma-separated, e.g. `you@geu.ac.in`. They see **Profile → Moderation** and get an email when a post is hidden. Set on the server only, so nobody can make themselves a moderator. |
+| `CORS_ORIGINS` | Websites allowed to call the API from a browser (default `https://lostfound-mobile.vercel.app`; local addresses are always allowed). Phone apps are not affected. |
 | `APP_URL` | Web app address used for links in notification emails (default `https://lostfound-mobile.vercel.app`). |
 | `MAIL_FROM` | Sender, e.g. `Campus Lost & Found <you@gmail.com>`. With Brevo it must be a sender address verified in Brevo. |
 
@@ -169,6 +172,11 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | POST | `/api/items/:id/claims` | `{message}`: respond to a post |
 | GET | `/api/claims/mine` | Responses I sent |
 | GET | `/api/claims/pending-count` | Responses waiting for my decision (Activity badge) |
+| POST | `/api/items/:id/report` | `{reason, note?}`, reason is spam, fake, offensive, personal_info or other |
+| GET | `/api/admin/reports` | Moderators: reported and hidden posts with what reporters said |
+| PATCH | `/api/admin/items/:id` | Moderators: `{hidden}`. Restoring clears the reports |
+| DELETE | `/api/admin/items/:id` | Moderators: delete a post and its photo |
+| PATCH | `/api/admin/users/:id` | Moderators: `{banned}` suspends or restores an account |
 | PATCH | `/api/claims/:id` | `{status: "approved" \| "rejected"}` (poster only) |
 
 ## Known limitations / next steps
@@ -177,7 +185,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 - **Matching is keyword-based.** "Specs" won't match "glasses". Options: a synonym list, or text embeddings, measured against the current baseline.
 - **Free-tier limits.** Supabase free: 500 MB database and 1 GB photos, and the project pauses after a week without traffic (resume it in the dashboard). Photos are not resized yet; resizing on upload would save space.
 - **The token is kept in AsyncStorage.** On native builds, `expo-secure-store` is more secure.
-- **No admin/moderation role yet.** An institution would want a lost-property desk account that can hold items and remove spam.
+- **Moderation is basic.** There is no automatic filter for offensive words or photos; it relies on reports and moderators. A lost-property desk role ("handed to the desk") is not built yet.
 - **Date is a text field.** A native date picker would reduce input errors.
 
 ## Licence

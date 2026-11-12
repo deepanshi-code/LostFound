@@ -32,7 +32,8 @@ export async function api(path, { method = 'GET', body, form } = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && authToken) onUnauthorized();
+    // Expired session or suspended account: log out (the login screen then explains a suspension)
+    if ((res.status === 401 || data.suspended) && authToken) onUnauthorized();
     const err = new Error(data.error || `Request failed (${res.status})`);
     err.status = res.status;
     err.data = data; // e.g. { needsVerification, email, retryAfter }

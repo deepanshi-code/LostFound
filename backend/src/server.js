@@ -4,6 +4,7 @@ import multer from 'multer';
 import authRoutes from './routes/auth.js';
 import itemRoutes from './routes/items.js';
 import claimRoutes from './routes/claims.js';
+import adminRoutes from './routes/admin.js';
 import { initDb, one, usingHostedDb } from './db.js';
 import { UPLOAD_DIR, usingCloudStorage } from './storage.js';
 import { mailInfo } from './mailer.js';
@@ -22,8 +23,14 @@ const app = express();
 // Behind a hosting proxy, use the visitor's real IP (for rate limiting) instead of the proxy's.
 // TRUST_PROXY=1 means "trust one proxy hop".
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
-app.use(cors());
-app.use(express.json());
+// Browsers may call the API only from the app's own site (and from local development).
+// Phone apps send no Origin header and are not affected. Extra sites: CORS_ORIGINS=https://a.com,https://b.com
+const allowedOrigins = (process.env.CORS_ORIGINS || 'https://lostfound-mobile.vercel.app')
+  .split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+const isLocalOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin);
+app.use(cors({ origin: (origin, done) => done(null, !origin || isLocalOrigin(origin) || allowedOrigins.includes(origin)) }));
+app.use(express.json({ limit: '50kb' }));
 
 // Reports which storage is in use (no addresses or keys), handy for checking a deployment
 app.get('/api/health', (_req, res) => res.json({
@@ -35,6 +42,7 @@ app.get('/api/health', (_req, res) => res.json({
 app.use('/api/auth', authRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/claims', claimRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));

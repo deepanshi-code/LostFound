@@ -11,6 +11,13 @@ import {
 } from '../ui';
 
 const SITE = 'https://lostfound-mobile.vercel.app';
+const REPORT_REASONS = [
+  ['spam', 'Spam or repeated post'],
+  ['fake', 'Fake or misleading'],
+  ['offensive', 'Offensive text or photo'],
+  ['personal_info', 'Shares someone\'s personal details'],
+  ['other', 'Something else'],
+];
 
 // Linear-style layout: photo, title, one compact properties panel, then a quiet activity list.
 // On wide screens the photo sits on the left and everything else on the right.
@@ -29,6 +36,9 @@ export default function ItemDetailScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [notice, setNotice] = useState('');
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState(null);
+  const [reportNote, setReportNote] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -91,6 +101,10 @@ export default function ItemDetailScreen({ route, navigation }) {
     const ok = await run(() => api(`/items/${id}/claims`, { method: 'POST', body: { message } }))();
     if (ok) { setMessage(''); setSheet(false); setNotice('Response sent. You\'ll get an email when the poster replies.'); }
   };
+  const sendReport = async () => {
+    const ok = await run(() => api(`/items/${id}/report`, { method: 'POST', body: { reason, note: reportNote } }))();
+    if (ok) { setReporting(false); setReason(null); setReportNote(''); setNotice('Thanks for reporting. A moderator will review this post.'); }
+  };
   const decide = (claimId, status) => run(() => api(`/claims/${claimId}`, { method: 'PATCH', body: { status } }));
   const setStatus = (status) => run(() => api(`/items/${id}/status`, { method: 'PATCH', body: { status } }));
   const remove = async () => {
@@ -142,6 +156,11 @@ export default function ItemDetailScreen({ route, navigation }) {
     <View>
       {justPosted && item.is_mine ? <Banner tone="success">Your post is live. You'll get an email if someone responds or a match is posted.</Banner> : null}
       {notice ? <Banner tone="info" icon="checkmark-circle-outline">{notice}</Banner> : null}
+      {item.hidden ? (
+        <Banner tone="warn" icon="eye-off-outline">
+          {item.is_mine ? 'This post is hidden from the feed while a moderator reviews reports about it.' : 'Hidden from the feed. Only moderators and the poster can see it.'}
+        </Banner>
+      ) : null}
 
       <View style={s.statusRow}>
         <StatusPill status={resolved ? 'resolved' : item.type} />
@@ -236,6 +255,20 @@ export default function ItemDetailScreen({ route, navigation }) {
           </Activity>
         </>
       ) : null}
+
+      {!item.is_mine ? (
+        data.reported_by_me ? (
+          <View style={s.report}>
+            <Ionicons name="flag" size={14} color={c.faint} />
+            <Text style={s.reportText}>You reported this post</Text>
+          </View>
+        ) : (
+          <Pressable onPress={() => { setError(''); setReporting(true); }} style={({ hovered }) => [s.report, hovered && { opacity: 0.7 }]} hitSlop={8}>
+            <Ionicons name="flag-outline" size={14} color={c.faint} />
+            <Text style={[s.reportText, { textDecorationLine: 'underline' }]}>Report post</Text>
+          </Pressable>
+        )
+      ) : null}
     </View>
   );
 
@@ -272,12 +305,35 @@ export default function ItemDetailScreen({ route, navigation }) {
           : 'Tell the owner where you found it and where it is now.'}
       >
         <Field
-          value={message} onChangeText={setMessage} multiline autoFocus
+          value={message} onChangeText={setMessage} multiline autoFocus maxLength={1000}
           placeholder={isFound ? 'e.g. There\'s a sticker on the back and a crack near the port' : 'e.g. Found it in Room 204, handed to the security desk'}
           hint="Your email and phone are shared only if the poster approves."
         />
         <ErrorText>{sheet ? error : ''}</ErrorText>
         <Button title="Send response" onPress={sendClaim} loading={busy} />
+      </Sheet>
+
+      <Sheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        title="Report this post"
+        subtitle="Moderators review reports. A post reported by several people is hidden until they do."
+      >
+        {REPORT_REASONS.map(([value, label]) => {
+          const active = reason === value;
+          return (
+            <Pressable key={value} onPress={() => setReason(value)} style={({ hovered }) => [s.reason, (active || hovered) && { backgroundColor: c.surface }]}>
+              <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={18} color={active ? c.text : c.faint} />
+              <Text style={s.reasonText}>{label}</Text>
+            </Pressable>
+          );
+        })}
+        <Field
+          value={reportNote} onChangeText={setReportNote} maxLength={500} placeholder="Anything else a moderator should know (optional)"
+          style={{ marginTop: 12 }}
+        />
+        <ErrorText>{reporting ? error : ''}</ErrorText>
+        <Button title="Send report" onPress={sendReport} loading={busy} disabled={!reason} />
       </Sheet>
     </View>
   );
@@ -400,6 +456,10 @@ const makeStyles = (c) => ({
   contactText: { flex: 1, fontFamily: font.semibold, fontSize: 14, color: c.text },
 
   delete: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 36, alignSelf: 'flex-start' },
+  report: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 30, alignSelf: 'flex-start' },
+  reportText: { fontFamily: font.medium, fontSize: 13, color: c.faint },
+  reason: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, paddingHorizontal: 10, borderRadius: 10 },
+  reasonText: { fontFamily: font.medium, fontSize: 14, color: c.text },
   deleteText: { fontFamily: font.semibold, fontSize: 13, color: c.danger },
 
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.divider, paddingTop: 12, paddingHorizontal: 16 },

@@ -23,6 +23,7 @@ import PostScreen from './src/screens/PostScreen';
 import ActivityScreen from './src/screens/ActivityScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ItemDetailScreen from './src/screens/ItemDetailScreen';
+import ModerationScreen from './src/screens/ModerationScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -36,6 +37,7 @@ const linking = {
     screens: {
       Home: { screens: { Browse: '', Explore: 'explore', Report: 'report', Activity: 'activity', Profile: 'profile' } },
       ItemDetail: { path: 'item/:id', parse: { id: Number } },
+      Moderation: 'moderation',
     },
   },
 };
@@ -146,6 +148,7 @@ function Root() {
         <>
           <Stack.Screen name="Home" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="ItemDetail" component={ItemDetailScreen} options={{ title: 'Item details', headerShown: false }} />
+          {user.is_admin ? <Stack.Screen name="Moderation" component={ModerationScreen} options={{ title: 'Moderation', headerShown: false }} /> : null}
         </>
       ) : !onboarded ? (
         <Stack.Screen name="Welcome" options={{ headerShown: false, title: 'Welcome' }}>

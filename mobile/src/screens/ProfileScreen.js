@@ -16,7 +16,7 @@ const STEPS = [
   ['checkmark-circle-outline', 'Hand it over', 'Meet somewhere public on campus, then mark it returned.'],
 ];
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const { user, setUser, signOut } = useAuth();
   const { mode, setMode, colors: c } = useTheme();
   const s = useStyles(makeStyles);
@@ -108,7 +108,17 @@ export default function ProfileScreen() {
         ))}
       </View>
 
-      <View style={[ui.panel, { marginTop: 30 }]}>
+      {user.is_admin ? (
+        <View style={[ui.panel, { marginTop: 30 }]}>
+          <Pressable onPress={() => navigation.navigate('Moderation')} style={({ hovered }) => [ui.panelRow, hovered && { backgroundColor: c.surface }]} accessibilityRole="button">
+            <Ionicons name="shield-checkmark-outline" size={18} color={c.muted} />
+            <Text style={s.rowTitle}>Moderation</Text>
+            <Ionicons name="chevron-forward" size={15} color={c.faint} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={[ui.panel, { marginTop: user.is_admin ? 12 : 30 }]}>
         <Pressable onPress={signOut} style={({ hovered }) => [ui.panelRow, hovered && { backgroundColor: c.surface }]} accessibilityRole="button">
           <Ionicons name="log-out-outline" size={18} color={c.danger} />
           <Text style={[s.rowTitle, { color: c.danger }]}>Log out</Text>

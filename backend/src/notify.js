@@ -1,5 +1,6 @@
 // Email notifications. Each one is sent in the background: a slow or failed email never blocks
 // or breaks the request that caused it. Contact details are never put in an email.
+import { ADMIN_EMAILS } from './auth.js';
 import { one } from './db.js';
 import { sendNotice } from './mailer.js';
 
@@ -53,6 +54,22 @@ export async function notifyDecision(claim, status) {
     button: approved ? 'See contact details' : 'Open the item',
     link: `/item/${item.id}`,
   });
+}
+
+// Enough people reported a post that it was hidden: ask the moderators to review it
+export async function notifyHidden(item, reportCount) {
+  for (const email of ADMIN_EMAILS) {
+    send({ name: 'Moderator', email, notify_email: true }, {
+      subject: `Post hidden after ${reportCount} reports: ${item.title}`,
+      heading: 'A post needs review',
+      lines: [
+        `"${item.title}" was reported by ${reportCount} people and is now hidden from the feed.`,
+        'Open the moderation page to restore it, delete it or suspend the poster.',
+      ],
+      button: 'Open moderation',
+      link: '/moderation',
+    });
+  }
 }
 
 // A new post looks like a match for existing posts: tell their owners (top 3, one email each)

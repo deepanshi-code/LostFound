@@ -101,7 +101,7 @@ export default function PostScreen({ navigation, route }) {
         placeholderTextColor={c.faint} style={s.title}
       />
       <TextInput
-        value={form.description} onChangeText={set('description')} multiline
+        value={form.description} onChangeText={set('description')} multiline maxLength={1000}
         placeholder={isLost ? 'Add details: colour, brand, marks, what was inside…' : 'Describe it in general terms. Keep one detail back to check the real owner.'}
         placeholderTextColor={c.faint} style={s.description}
       />
@@ -157,7 +157,7 @@ export default function PostScreen({ navigation, route }) {
       <CategorySheet visible={picker === 'category'} onClose={() => setPicker(null)} value={form.category} onPick={set('category')} />
 
       <Sheet visible={picker === 'place'} onClose={() => setPicker(null)} title={isLost ? 'Where did you lose it?' : 'Where did you find it?'}>
-        <Field icon="location-outline" value={form.location} onChangeText={set('location')} placeholder="e.g. Library, 2nd floor" autoFocus onSubmitEditing={() => setPicker(null)} />
+        <Field icon="location-outline" value={form.location} onChangeText={set('location')} placeholder="e.g. Library, 2nd floor" autoFocus maxLength={100} onSubmitEditing={() => setPicker(null)} />
         <View style={s.suggestions}>
           {PLACES.map((p) => (
             <Pressable key={p} onPress={() => set('location')(p)} style={[s.suggestion, form.location === p && s.suggestionActive]}>
