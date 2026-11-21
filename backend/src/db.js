@@ -99,6 +99,7 @@ export async function initDb() {
     -- Moderation: suspended accounts, posts hidden from the feed, and reports from users
     ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE items ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE items ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
 
     CREATE TABLE IF NOT EXISTS reports (
       id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

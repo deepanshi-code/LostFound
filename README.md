@@ -67,6 +67,25 @@ Demo accounts created by the seed (password `demo1234`, already verified):
 
 To use a deployed backend instead, set `EXPO_PUBLIC_API_URL=https://your-server.example` before `npx expo start`.
 
+## Tests
+
+```bash
+cd backend
+npm test
+```
+
+27 automated tests cover sign-up rules, posting, privacy of contact details, responses and approvals, email notifications, matching, abuse limits, reports, moderation and usage stats. They start a private test server with a temporary database, so they never touch real data. GitHub Actions runs them on every push.
+
+## Building the Android app (APK)
+
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest build -p android --profile preview
+```
+
+The `preview` profile in `mobile/eas.json` builds an installable `.apk` that talks to the live API. When the build finishes, Expo gives a download link and QR code.
+
 ## Configuration (backend)
 
 Copy `backend/.env.example` to `backend/.env`:

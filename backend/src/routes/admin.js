@@ -28,6 +28,39 @@ router.get('/reports', async (_req, res) => {
   res.json({ items: items.map((i) => ({ ...i, image_url: publicImagePath(i.image_path) })) });
 });
 
+// Usage numbers for moderators (and for evaluating the pilot)
+router.get('/stats', async (_req, res) => {
+  const [totals, topPlaces, topCategories] = await Promise.all([
+    one(`
+      SELECT
+        (SELECT COUNT(*)::int FROM users WHERE email_verified)                                         AS users,
+        (SELECT COUNT(*)::int FROM users WHERE email_verified AND created_at > now() - interval '7 days') AS users_7d,
+        (SELECT COUNT(*)::int FROM items)                                                              AS posts,
+        (SELECT COUNT(*)::int FROM items WHERE created_at > now() - interval '7 days')                 AS posts_7d,
+        (SELECT COUNT(*)::int FROM items WHERE type = 'lost')                                          AS lost,
+        (SELECT COUNT(*)::int FROM items WHERE type = 'found')                                         AS found,
+        (SELECT COUNT(*)::int FROM items WHERE status = 'resolved')                                    AS returned,
+        (SELECT COUNT(*)::int FROM items WHERE image_path IS NOT NULL)                                 AS with_photo,
+        (SELECT COUNT(*)::int FROM claims)                                                             AS responses,
+        (SELECT COUNT(*)::int FROM claims WHERE status = 'approved')                                   AS approved,
+        (SELECT COUNT(*)::int FROM reports)                                                            AS reports,
+        (SELECT COUNT(*)::int FROM items WHERE hidden)                                                 AS hidden,
+        (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM resolved_at - created_at) / 3600)
+           FROM items WHERE resolved_at IS NOT NULL)                                                   AS median_hours_to_return`),
+    query(`SELECT initcap(lower(trim(location))) AS name, COUNT(*)::int AS n FROM items
+           GROUP BY 1 ORDER BY n DESC, name LIMIT 5`),
+    query('SELECT category AS name, COUNT(*)::int AS n FROM items GROUP BY 1 ORDER BY n DESC, name LIMIT 5'),
+  ]);
+  const median = totals.median_hours_to_return;
+  res.json({
+    ...totals,
+    median_hours_to_return: median == null ? null : Math.round(Number(median) * 10) / 10,
+    return_rate: totals.posts ? Math.round((totals.returned / totals.posts) * 100) : 0,
+    top_places: topPlaces,
+    top_categories: topCategories,
+  });
+});
+
 // Hide or restore a post. Restoring also clears its reports, so it isn't hidden again by the same ones.
 router.patch('/items/:id', async (req, res) => {
   const id = numericId(req.params.id);

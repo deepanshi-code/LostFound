@@ -176,7 +176,8 @@ router.patch('/:id/status', async (req, res) => {
   if (item.user_id !== req.userId) return res.status(403).json({ error: 'Only the poster can change this' });
   const { status } = req.body;
   if (status !== 'open' && status !== 'resolved') return res.status(400).json({ error: 'Invalid status' });
-  await query('UPDATE items SET status = $1 WHERE id = $2', [status, item.id]);
+  // resolved_at records how long items take to get back to their owners (moderator stats)
+  await query(`UPDATE items SET status = $1, resolved_at = CASE WHEN $1 = 'resolved' THEN now() END WHERE id = $2`, [status, item.id]);
   res.json({ item: withImageUrl(await getItem(item.id)) });
 });
 

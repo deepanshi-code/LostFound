@@ -20,9 +20,13 @@ export default function ModerationScreen({ navigation }) {
   const [busy, setBusy] = useState(null); // id of the post being changed
   const [refreshing, setRefreshing] = useState(false);
 
+  const [stats, setStats] = useState(null);
+
   const load = useCallback(async () => {
     try {
-      setItems((await api('/admin/reports')).items);
+      const [reports, numbers] = await Promise.all([api('/admin/reports'), api('/admin/stats')]);
+      setItems(reports.items);
+      setStats(numbers);
       setError('');
     } catch (e) {
       setError(e.message);
@@ -52,10 +56,30 @@ export default function ModerationScreen({ navigation }) {
         <Ionicons name="chevron-back" size={18} color={c.text} />
       </Pressable>
       <Text style={ui.headerTitle}>Moderation</Text>
-      <Text style={[ui.headerSubtitle, { marginBottom: 20 }]}>
-        {items ? `${items.filter((i) => i.hidden).length} hidden · ${items.length} reported or hidden` : 'Reported and hidden posts'}
-      </Text>
+      <Text style={[ui.headerSubtitle, { marginBottom: 20 }]}>Campus numbers, then reported and hidden posts</Text>
       <ErrorText>{error}</ErrorText>
+
+      {stats ? (
+        <>
+          <View style={[ui.panel, s.statGrid]}>
+            <Stat s={s} value={stats.users} label="Verified students" sub={`+${stats.users_7d} this week`} />
+            <Stat s={s} value={stats.posts} label="Posts" sub={`${stats.lost} lost · ${stats.found} found`} />
+            <Stat s={s} value={`${stats.return_rate}%`} label="Returned" sub={`${stats.returned} items`} />
+            <Stat s={s} value={formatHours(stats.median_hours_to_return)} label="Median time to return" sub="from post to returned" />
+            <Stat s={s} value={stats.responses} label="Responses" sub={`${stats.approved} approved`} />
+            <Stat s={s} value={stats.posts ? `${Math.round((stats.with_photo / stats.posts) * 100)}%` : '–'} label="Posts with a photo" sub={`${stats.reports} reports · ${stats.hidden} hidden`} />
+          </View>
+          {stats.top_places.length ? (
+            <Text style={s.places}>
+              <Text style={s.placesLabel}>Top places in posts</Text>
+              {stats.top_places.map((p) => `${p.name} (${p.n})`).join(' · ')}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      <Text style={[ui.section, { marginTop: 26 }]}>
+        {items ? `To review · ${items.filter((i) => i.hidden).length} hidden, ${items.length} reported or hidden` : 'To review'}
+      </Text>
     </View>
   );
 
@@ -114,6 +138,18 @@ export default function ModerationScreen({ navigation }) {
   );
 }
 
+const formatHours = (h) => (h == null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} days`);
+
+function Stat({ value, label, sub, s }) {
+  return (
+    <View style={s.stat}>
+      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statLabel}>{label}</Text>
+      <Text style={s.statSub}>{sub}</Text>
+    </View>
+  );
+}
+
 function Tag({ label, color, s }) {
   return (
     <View style={s.tag}>
@@ -125,6 +161,13 @@ function Tag({ label, color, s }) {
 
 const makeStyles = (c) => ({
   back: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginLeft: -8, marginBottom: 10 },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  stat: { width: '50%', minWidth: 150, flexGrow: 1, padding: 14, borderColor: c.divider, borderBottomWidth: 1, borderRightWidth: 1, marginRight: -1, marginBottom: -1 },
+  statValue: { fontFamily: font.bold, fontSize: 22, color: c.text, letterSpacing: -0.5 },
+  statLabel: { fontFamily: font.semibold, fontSize: 13, color: c.text, marginTop: 2 },
+  statSub: { fontFamily: font.regular, fontSize: 12, color: c.faint, marginTop: 2 },
+  places: { fontFamily: font.regular, fontSize: 13, color: c.muted, marginTop: 12, lineHeight: 19 },
+  placesLabel: { fontFamily: font.semibold, color: c.text },
   card: { padding: 14, gap: 12 },
   head: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   title: { fontFamily: font.semibold, fontSize: 15, color: c.text },
