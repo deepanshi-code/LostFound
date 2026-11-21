@@ -15,6 +15,9 @@ if (process.env.DATABASE_URL) {
     // Hosted Postgres requires TLS. Supabase's pooler certificate isn't in Node's default CA list.
     ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
     max: 5,
+    // Fail instead of waiting forever when the database is unreachable (e.g. a paused Supabase project)
+    connectionTimeoutMillis: 15_000,
+    query_timeout: 30_000,
   });
   client = pool;
   closeFn = () => pool.end();

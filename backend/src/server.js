@@ -9,7 +9,21 @@ import { initDb, one, usingHostedDb } from './db.js';
 import { UPLOAD_DIR, usingCloudStorage } from './storage.js';
 import { mailInfo } from './mailer.js';
 
-await initDb();
+// An unreachable database (e.g. a paused Supabase project) used to make the server hang silently.
+// Retry a few times with clear logs, then exit so the host shows a failed start.
+for (let attempt = 1; ; attempt++) {
+  try {
+    await initDb();
+    break;
+  } catch (e) {
+    console.error(`[db] Could not reach the database (attempt ${attempt} of 5): ${e.message}`);
+    if (attempt === 5) {
+      console.error('[db] Giving up. On Supabase\'s free plan, check that the project is not paused.');
+      process.exit(1);
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+}
 console.log(`[db] ${usingHostedDb ? 'Hosted Postgres (DATABASE_URL)' : 'Local PGlite in backend/data/pgdata'}`);
 console.log(`[photos] ${usingCloudStorage ? 'Supabase Storage' : 'Local disk (backend/uploads)'}`);
 
@@ -33,9 +47,11 @@ app.use(cors({ origin: (origin, done) => done(null, !origin || isLocalOrigin(ori
 app.use(express.json({ limit: '50kb' }));
 
 // Reports which storage is in use (no addresses or keys), handy for checking a deployment
-app.get('/api/health', (_req, res) => res.json({
+// It also touches the database, so the daily keep-alive check stops a free Supabase project from pausing.
+app.get('/api/health', async (_req, res) => res.json({
   ok: true,
   db: usingHostedDb ? 'hosted-postgres' : 'local-pglite',
+  db_reachable: await one('SELECT 1 AS up').then(() => true, () => false),
   photos: usingCloudStorage ? 'supabase' : 'local',
   email: mailInfo,
 }));
