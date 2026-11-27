@@ -66,10 +66,11 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
-    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Image must be smaller than 5 MB' : err.message;
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Image must be smaller than 10 MB' : err.message;
     return res.status(400).json({ error: msg });
   }
   if (err.message === 'Only image files are allowed') return res.status(400).json({ error: err.message });
+  if (err.status === 400) return res.status(400).json({ error: err.message }); // e.g. an unreadable photo
   console.error(err);
   res.status(500).json({ error: 'Something went wrong' });
 });

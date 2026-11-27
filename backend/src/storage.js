@@ -5,7 +5,8 @@
 import { mkdirSync, unlink, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-export const UPLOAD_DIR = path.resolve(import.meta.dirname, '..', 'uploads');
+// UPLOAD_DIR can be overridden (the tests use a temporary folder)
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(import.meta.dirname, '..', 'uploads');
 mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');

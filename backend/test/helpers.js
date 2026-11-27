@@ -11,7 +11,7 @@ export async function startServer({ port = 4300, env: extra = {} } = {}) {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'lf-test-'));
   const env = {
     ...process.env, PORT: String(port), JWT_SECRET: 'test-secret', ALLOWED_EMAIL_DOMAIN: 'geu.ac.in',
-    ADMIN_EMAILS: 'mod@geu.ac.in', PGLITE_DIR: path.join(dataDir, 'db'), ...extra,
+    ADMIN_EMAILS: 'mod@geu.ac.in', PGLITE_DIR: path.join(dataDir, 'db'), UPLOAD_DIR: path.join(dataDir, 'uploads'), ...extra,
   };
   for (const key of ['DATABASE_URL', 'BREVO_API_KEY', 'SMTP_HOST', 'SUPABASE_URL', 'SEED_DEMO', 'CORS_ORIGINS', 'TRUST_PROXY']) delete env[key];
 
@@ -30,6 +30,15 @@ export async function startServer({ port = 4300, env: extra = {} } = {}) {
   const base = `http://localhost:${port}/api`;
   const server = {
     base,
+    uploadDir: path.join(dataDir, 'uploads'),
+    // Multipart post, e.g. an item with a photo: fields is an object, file is { buffer, name, type }
+    async upload(p, { token, fields = {}, file }) {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields)) form.append(k, v);
+      if (file) form.append('image', new Blob([file.buffer], { type: file.type }), file.name);
+      const res = await fetch(base + p, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form });
+      return { status: res.status, data: await res.json().catch(() => ({})) };
+    },
     output: () => output,
     // The [mail:dev] lines the server printed (emails it would have sent)
     mails: () => output.split('\n').filter((l) => l.includes('[mail:dev]')),

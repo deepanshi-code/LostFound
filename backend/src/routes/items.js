@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'node:crypto';
-import path from 'node:path';
+import { prepareImage } from '../images.js';
 import { CATEGORIES, one, query } from '../db.js';
 import { rateLimit } from 'express-rate-limit';
 import { requireAuth } from '../auth.js';
@@ -12,7 +12,7 @@ import { deleteImage, publicImagePath, saveImage } from '../storage.js';
 // Photos are kept in memory, validated, then handed to storage (Supabase or local disk)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024 }, // photos are shrunk after upload, so allow large phone photos
   fileFilter: (_req, file, cb) => {
     if (file.mimetype.startsWith('image/')) cb(null, true);
     else cb(new Error('Only image files are allowed'));
@@ -152,8 +152,8 @@ router.post('/', writeBurst, upload.single('image'), async (req, res) => {
 
   let imagePath = null;
   if (req.file) {
-    const ext = (path.extname(req.file.originalname) || '.jpg').toLowerCase().slice(0, 5);
-    imagePath = await saveImage(req.file.buffer, crypto.randomBytes(12).toString('hex') + ext);
+    // Shrunk and stripped of location data before it is stored (see images.js)
+    imagePath = await saveImage(await prepareImage(req.file.buffer), `${crypto.randomBytes(12).toString('hex')}.jpg`);
   }
 
   const { id } = await one(`
