@@ -202,7 +202,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 
 - **Notifications are email only.** Phone push notifications (Expo push) would be faster. Demo accounts on `@campus.test` never get emails, and Brevo's free plan allows 300 emails a day.
 - **Matching is keyword-based.** "Specs" won't match "glasses". Options: a synonym list, or text embeddings, measured against the current baseline.
-- **Free-tier limits.** Supabase free: 500 MB database and 1 GB photos, and the project pauses after a week without traffic (resume it in the dashboard). Photos are not resized yet; resizing on upload would save space.
+- **Free-tier limits.** Supabase free: 500 MB database and 1 GB photos (photos are shrunk to at most 1280 px on upload), and the project pauses after a week without traffic. A daily GitHub Actions keep-alive prevents that; if it ever pauses, resume it in the Supabase dashboard. The Render free API sleeps when idle, so the first request can take about a minute.
 - **The token is kept in AsyncStorage.** On native builds, `expo-secure-store` is more secure.
 - **Moderation is basic.** There is no automatic filter for offensive words or photos; it relies on reports and moderators. A lost-property desk role ("handed to the desk") is not built yet.
 - **Date is a text field.** A native date picker would reduce input errors.
