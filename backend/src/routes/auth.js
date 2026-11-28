@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { one, query } from '../db.js';
 import { isAdminEmail, requireAuth, signToken, SUSPENDED } from '../auth.js';
 import { sendCode } from '../mailer.js';
@@ -24,14 +24,23 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
-// Slows down password guessing and stops anyone using the server to spam inboxes
-const authLimiter = rateLimit({
+// Slows down password guessing and stops anyone using the server to spam inboxes.
+// Counted per network address AND email, because a whole campus Wi-Fi often shares one address:
+// one person's failed logins must not lock out everyone else on the same network.
+const limiterOptions = {
   windowMs: 15 * 60 * 1000,
-  limit: 50,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+};
+const perAccount = rateLimit({
+  ...limiterOptions,
+  limit: 20,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${normEmail(req.body?.email)}`,
 });
+// A much higher backstop per address, so one network can't hammer many accounts
+const perNetwork = rateLimit({ ...limiterOptions, limit: 500 });
+const authLimiter = [perNetwork, perAccount];
 
 const publicUser = (u) => ({
   id: u.id, name: u.name, email: u.email, phone: u.phone, notify_email: u.notify_email, is_admin: isAdminEmail(u.email),
@@ -68,12 +77,16 @@ async function issueCode(user, purpose) {
 async function checkCode(user, purpose, code) {
   const row = await one('SELECT * FROM email_codes WHERE user_id = $1 AND purpose = $2 ORDER BY id DESC LIMIT 1', [user.id, purpose]);
   if (!row || row.expires_at < Date.now()) return 'This code has expired. Tap "Resend code" to get a new one.';
-  if (row.attempts >= MAX_ATTEMPTS) return 'Too many wrong attempts. Tap "Resend code" to get a new one.';
+
+  // Use up one attempt BEFORE comparing, in a single statement, so many guesses sent at the same moment
+  // can't all read "0 attempts" and slip past the limit
+  const used = await one('UPDATE email_codes SET attempts = attempts + 1 WHERE id = $1 AND attempts < $2 RETURNING attempts',
+    [row.id, MAX_ATTEMPTS]);
+  if (!used) return 'Too many wrong attempts. Tap "Resend code" to get a new one.';
 
   const ok = crypto.timingSafeEqual(Buffer.from(hashCode(String(code).trim())), Buffer.from(row.code_hash));
   if (!ok) {
-    await query('UPDATE email_codes SET attempts = attempts + 1 WHERE id = $1', [row.id]);
-    const left = MAX_ATTEMPTS - row.attempts - 1;
+    const left = MAX_ATTEMPTS - used.attempts;
     return left > 0 ? `Incorrect code. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong attempts. Tap "Resend code" to get a new one.';
   }
   await query('DELETE FROM email_codes WHERE user_id = $1 AND purpose = $2', [user.id, purpose]);
@@ -182,8 +195,10 @@ router.post('/reset', authLimiter, async (req, res) => {
   if (error) return res.status(400).json({ error });
 
   // Receiving the code also proves they own the email
-  await query('UPDATE users SET password_hash = $1, email_verified = TRUE WHERE id = $2', [bcrypt.hashSync(password, 10), user.id]);
-  startSession(res, user);
+  // Bumping token_version logs out every other device, e.g. if someone else had the old password
+  const updated = await one(`UPDATE users SET password_hash = $1, email_verified = TRUE, token_version = token_version + 1
+                             WHERE id = $2 RETURNING *`, [bcrypt.hashSync(password, 10), user.id]);
+  startSession(res, updated);
 });
 
 router.get('/me', requireAuth, async (req, res) => {

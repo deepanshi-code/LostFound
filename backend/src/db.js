@@ -45,6 +45,13 @@ export const one = async (sql, params) => (await query(sql, params))[0];
 
 export const closeDb = () => closeFn();
 
+// An id from a URL as a number, or null if it isn't a valid row id. Values beyond Postgres INTEGER would
+// make the query throw (a 500), so they are treated as "not found" too.
+export const parseId = (value) => {
+  const s = String(value);
+  return /^\d{1,10}$/.test(s) && Number(s) > 0 && Number(s) <= 2147483647 ? Number(s) : null;
+};
+
 // Creates tables if they don't exist yet. Safe to run on every start.
 export async function initDb() {
   const statements = `
@@ -103,6 +110,10 @@ export async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE items ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE items ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+    -- Posts hidden only because their poster was suspended (restored automatically if the suspension is lifted)
+    ALTER TABLE items ADD COLUMN IF NOT EXISTS hidden_by_ban BOOLEAN NOT NULL DEFAULT FALSE;
+    -- Bumped when the password changes, which ends sessions on other devices
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
 
     CREATE TABLE IF NOT EXISTS reports (
       id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

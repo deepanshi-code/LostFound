@@ -1,13 +1,11 @@
 import { Router } from 'express';
-import { one, query } from '../db.js';
+import { one, parseId as numericId, query } from '../db.js';
 import { isAdminEmail, requireAdmin, requireAuth } from '../auth.js';
 import { deleteImage, publicImagePath } from '../storage.js';
 
 // Moderation, for the accounts listed in ADMIN_EMAILS
 const router = Router();
 router.use(requireAuth, requireAdmin);
-
-const numericId = (id) => (/^\d+$/.test(String(id)) ? Number(id) : null);
 
 // Posts that were reported or are hidden, most urgent first, with what reporters said
 router.get('/reports', async (_req, res) => {
@@ -65,7 +63,7 @@ router.get('/stats', async (_req, res) => {
 router.patch('/items/:id', async (req, res) => {
   const id = numericId(req.params.id);
   if (typeof req.body.hidden !== 'boolean') return res.status(400).json({ error: 'hidden must be true or false' });
-  const item = id && await one('UPDATE items SET hidden = $1 WHERE id = $2 RETURNING id, hidden', [req.body.hidden, id]);
+  const item = id && await one('UPDATE items SET hidden = $1, hidden_by_ban = FALSE WHERE id = $2 RETURNING id, hidden', [req.body.hidden, id]);
   if (!item) return res.status(404).json({ error: 'Item not found' });
   if (!req.body.hidden) await query('DELETE FROM reports WHERE item_id = $1', [id]);
   res.json({ item });
@@ -79,7 +77,9 @@ router.delete('/items/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Suspend or restore an account. Suspending also hides all of that person's posts.
+// Suspend or restore an account. Suspending hides that person's visible posts; restoring brings back exactly
+// those (posts hidden because of reports stay hidden). Their pending responses are hidden from posters
+// while suspended (see items.js and claims.js).
 router.patch('/users/:id', async (req, res) => {
   const id = numericId(req.params.id);
   if (typeof req.body.banned !== 'boolean') return res.status(400).json({ error: 'banned must be true or false' });
@@ -89,7 +89,11 @@ router.patch('/users/:id', async (req, res) => {
     return res.status(400).json({ error: 'Moderators cannot be suspended here' });
   }
   await query('UPDATE users SET banned = $1 WHERE id = $2', [req.body.banned, id]);
-  if (req.body.banned) await query('UPDATE items SET hidden = TRUE WHERE user_id = $1', [id]);
+  if (req.body.banned) {
+    await query('UPDATE items SET hidden = TRUE, hidden_by_ban = TRUE WHERE user_id = $1 AND NOT hidden', [id]);
+  } else {
+    await query('UPDATE items SET hidden = FALSE, hidden_by_ban = FALSE WHERE user_id = $1 AND hidden_by_ban', [id]);
+  }
   res.json({ ok: true, banned: req.body.banned });
 });
 

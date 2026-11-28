@@ -2,7 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'node:crypto';
 import { prepareImage } from '../images.js';
-import { CATEGORIES, one, query } from '../db.js';
+import { CATEGORIES, one, parseId, query } from '../db.js';
 import { rateLimit } from 'express-rate-limit';
 import { requireAuth } from '../auth.js';
 import { findMatches } from '../matching.js';
@@ -40,13 +40,23 @@ const countToday = async (table, column, userId) =>
 
 const ITEM_SELECT = `
   SELECT i.*, u.name AS poster_name,
-         (SELECT COUNT(*)::int FROM claims c WHERE c.item_id = i.id AND c.status = 'pending') AS pending_claims
+         (SELECT COUNT(*)::int FROM claims c JOIN users cu ON cu.id = c.claimant_id
+          WHERE c.item_id = i.id AND c.status = 'pending' AND NOT cu.banned) AS pending_claims
   FROM items i JOIN users u ON u.id = i.user_id`;
 
 const withImageUrl = (item) => ({ ...item, image_url: publicImagePath(item.image_path) });
 
-// Non-numeric ids would make Postgres throw, so treat them as "not found"
-const getItem = (id) => (/^\d+$/.test(String(id)) ? one(`${ITEM_SELECT} WHERE i.id = $1`, [Number(id)]) : undefined);
+// Invalid ids (non-numeric or too large) would make Postgres throw, so treat them as "not found"
+const getItem = (id) => (parseId(id) ? one(`${ITEM_SELECT} WHERE i.id = $1`, [parseId(id)]) : undefined);
+
+// A real calendar date as YYYY-MM-DD, not in the future (a day of slack for time zones)
+function validDate(text) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  const real = d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  return real && +m[1] >= 2000 && d.getTime() <= Date.now() + 86_400_000;
+}
 
 // Hidden posts are seen only by their poster and moderators
 const canSee = (item, req) => item && (!item.hidden || item.user_id === req.userId || req.isAdmin);
@@ -57,6 +67,12 @@ const candidatesFor = (item) => query(
   [item.type === 'lost' ? 'found' : 'lost', item.category, item.user_id]);
 
 router.get('/categories', (_req, res) => res.json({ categories: CATEGORIES }));
+
+// Open posts per category, for Explore (not limited like the feed)
+router.get('/category-counts', async (_req, res) => {
+  const rows = await query("SELECT category, COUNT(*)::int AS n FROM items WHERE status = 'open' AND NOT hidden GROUP BY category");
+  res.json({ counts: Object.fromEntries(rows.map((r) => [r.category, r.n])) });
+});
 
 // Numbers for the home screen
 router.get('/stats', async (_req, res) => {
@@ -105,13 +121,13 @@ router.get('/:id', async (req, res) => {
   }
 
   if (isOwner) {
-    // Owner sees every response; contact details only for the ones they approved.
+    // Owner sees every response (except from suspended accounts); contact details only for the ones they approved.
     response.claims = await query(`
       SELECT c.id, c.message, c.status, c.created_at, u.name AS claimant_name,
              CASE WHEN c.status = 'approved' THEN u.email END AS claimant_email,
              CASE WHEN c.status = 'approved' THEN u.phone END AS claimant_phone
       FROM claims c JOIN users u ON u.id = c.claimant_id
-      WHERE c.item_id = $1 ORDER BY c.created_at DESC`, [item.id]);
+      WHERE c.item_id = $1 AND NOT u.banned ORDER BY c.created_at DESC`, [item.id]);
   } else {
     const mine = await one('SELECT id, message, status, created_at FROM claims WHERE item_id = $1 AND claimant_id = $2', [item.id, req.userId]);
     response.my_claim = mine || null;
@@ -145,7 +161,7 @@ router.post('/', writeBurst, upload.single('image'), async (req, res) => {
   if (!location) return fail('Location is required');
   if (location.length > 100) return fail('Location must be 100 characters or fewer');
   if (description.length > 1000) return fail('Description must be 1000 characters or fewer');
-  if (Number.isNaN(Date.parse(date))) return fail('Date must look like YYYY-MM-DD');
+  if (!validDate(date)) return fail('Date must be a real date like 2026-11-28, and not in the future');
   if (await countToday('items', 'user_id', req.userId) >= POSTS_PER_DAY) {
     return res.status(429).json({ error: `You can post up to ${POSTS_PER_DAY} items a day. Please try again tomorrow.` });
   }
