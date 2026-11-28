@@ -74,7 +74,7 @@ cd backend
 npm test
 ```
 
-27 automated tests cover sign-up rules, posting, privacy of contact details, responses and approvals, email notifications, matching, abuse limits, reports, moderation and usage stats. They start a private test server with a temporary database, so they never touch real data. GitHub Actions runs them on every push.
+39 automated tests cover sign-up rules, posting, privacy of contact details, responses and approvals, email notifications, matching, abuse limits, reports, moderation, usage stats, photo processing and the fixes from a pre-demo review. They start a private test server with a temporary database, so they never touch real data. GitHub Actions runs them on every push.
 
 ## Building the Android app (APK)
 

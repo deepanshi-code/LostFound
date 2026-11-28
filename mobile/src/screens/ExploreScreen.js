@@ -17,11 +17,7 @@ export default function ExploreScreen({ navigation }) {
   const [counts, setCounts] = useState({});
 
   useFocusEffect(useCallback(() => {
-    api('/items').then(({ items }) => {
-      const next = {};
-      for (const i of items) next[i.category] = (next[i.category] || 0) + 1;
-      setCounts(next);
-    }).catch(() => {});
+    api('/items/category-counts').then(({ counts: next }) => setCounts(next)).catch(() => {});
   }, []));
 
   const open = (category) => navigation.navigate('Browse', { category, t: Date.now() });

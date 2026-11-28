@@ -349,12 +349,13 @@ export function Sheet({ visible, onClose, title, subtitle, children }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={ui.sheetBackdrop} onPress={onClose} accessibilityLabel="Close" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={ui.sheetWrap} pointerEvents="box-none">
+      {/* 'padding' on Android too: with edge-to-edge (SDK 58) the window no longer resizes for the keyboard */}
+      <KeyboardAvoidingView behavior="padding" style={ui.sheetWrap} pointerEvents="box-none">
         <View style={[ui.sheet, { paddingBottom: insets.bottom + 20 }]}>
           <View style={ui.sheetGrabber} />
           {title ? <Text style={ui.sheetTitle}>{title}</Text> : null}
           {subtitle ? <Text style={[ui.muted, { marginBottom: 16 }]}>{subtitle}</Text> : null}
-          {children}
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>{children}</ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

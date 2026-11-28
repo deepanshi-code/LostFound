@@ -23,13 +23,14 @@ const COPY = {
 
 // step: 'login' | 'register' | 'verify' | 'forgot' | 'reset'
 export default function AuthScreen() {
-  const { signIn } = useAuth();
+  const { signIn, authMessage } = useAuth();
   const { colors: c } = useTheme();
   const s = useStyles(makeStyles);
   const ui = useUi();
   const [step, setStep] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', code: '' });
-  const [error, setError] = useState('');
+  // Starts with the reason the user was logged out, if any (e.g. a suspended account)
+  const [error, setError] = useState(authMessage || '');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);

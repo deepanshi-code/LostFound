@@ -11,6 +11,13 @@ const localDate = (daysBack = 0) => {
   const d = new Date(Date.now() - daysBack * 86_400_000); // local date, not UTC
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+// Same rule as the server: a real YYYY-MM-DD date, not in the future
+const validDate = (text) => {
+  const m = /^(d{4})-(d{2})-(d{2})$/.exec(text);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && +m[1] >= 2000 && d <= new Date();
+};
 const emptyForm = (type = 'lost') => ({
   type, title: '', category: null, location: '', date_occurred: localDate(), description: '',
 });
@@ -37,7 +44,7 @@ export default function PostScreen({ navigation, route }) {
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const isLost = form.type === 'lost';
-  const missing = [!form.title.trim() && 'a title', !form.category && 'a category', !form.location.trim() && 'a place'].filter(Boolean);
+  const missing = [!form.title.trim() && 'a title', !form.category && 'a category', !form.location.trim() && 'a place', !validDate(form.date_occurred) && 'a valid date'].filter(Boolean);
   const hint = missing.length ? `Add ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}` : 'Ready to post';
 
   async function pickPhoto(fromCamera) {
@@ -81,7 +88,7 @@ export default function PostScreen({ navigation, route }) {
     }
   }
 
-  const dayLabel = DAYS.find(([, n]) => localDate(n) === form.date_occurred)?.[0] || formatDate(form.date_occurred);
+  const dayLabel = DAYS.find(([, n]) => localDate(n) === form.date_occurred)?.[0] || (validDate(form.date_occurred) ? formatDate(form.date_occurred) : 'Check the date');
   const cat = form.category ? categoryMeta(form.category) : null;
   const postButton = (
     <Button title={isLost ? 'Post lost item' : 'Post found item'} onPress={submit} loading={busy} disabled={missing.length > 0} />

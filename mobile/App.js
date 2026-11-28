@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { api } from './src/api';
 import { AuthProvider, useAuth } from './src/AuthContext';
 import { BrandGradient } from './src/decor';
 import { font, ThemeProvider, useTheme } from './src/theme';
+import { Button } from './src/ui';
 import AuthScreen from './src/screens/AuthScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
@@ -103,7 +104,7 @@ function Tabs() {
 const ONBOARDED_KEY = 'lf_onboarded';
 
 function Root() {
-  const { user, loading } = useAuth();
+  const { user, loading, startupError, retry } = useAuth();
   const { colors: c } = useTheme();
   // Welcome slides show once, to people who aren't logged in yet
   const [onboarded, setOnboarded] = useState(null);
@@ -131,6 +132,19 @@ function Root() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
         <ActivityIndicator color={c.muted} />
+      </View>
+    );
+  }
+  // The server couldn't be reached: keep the saved login and offer Retry rather than showing the login screen
+  if (startupError) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg, padding: 32, gap: 10 }}>
+        <Ionicons name="cloud-offline-outline" size={40} color={c.muted} />
+        <Text style={{ fontFamily: font.bold, fontSize: 18, color: c.text }}>Can't reach the server</Text>
+        <Text style={{ fontFamily: font.regular, fontSize: 14, color: c.muted, textAlign: 'center', maxWidth: 320, lineHeight: 21 }}>
+          Check your internet. If nobody has used the app for a while, the server takes up to a minute to wake up.
+        </Text>
+        <Button title="Try again" onPress={retry} style={{ marginTop: 12, minWidth: 180 }} />
       </View>
     );
   }
@@ -173,7 +187,11 @@ function ThemedApp() {
 
   return (
     <>
-      <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
+      <NavigationContainer
+        ref={navigationRef} theme={navTheme} linking={linking}
+        // Browser tab title; falls back to the app name on screens outside the navigator (loading, retry)
+        documentTitle={{ formatter: (options, route) => options?.title || route?.name || 'Campus Lost & Found' }}
+      >
         <Root />
       </NavigationContainer>
       <StatusBar style={isDark ? 'light' : 'dark'} />

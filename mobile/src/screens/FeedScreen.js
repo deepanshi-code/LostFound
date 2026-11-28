@@ -47,13 +47,16 @@ export default function FeedScreen({ navigation, route }) {
     if (route.params?.category) { setCategory(route.params.category); setType('all'); }
   }, [route.params?.category, route.params?.t]);
 
+  const latest = useRef(0); // id of the newest request, so slower replies to older searches are ignored
   const load = useCallback(async () => {
+    const request = ++latest.current;
     const params = new URLSearchParams();
     if (type !== 'all') params.set('type', type);
     if (category) params.set('category', category);
     if (query.trim()) params.set('q', query.trim());
     try {
       const [{ items }, stats] = await Promise.all([api(`/items?${params}`), api('/items/stats')]);
+      if (request !== latest.current) return;
       setItems(items);
       setStats(stats);
       setError('');
