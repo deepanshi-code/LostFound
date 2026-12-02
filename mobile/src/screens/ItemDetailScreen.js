@@ -96,6 +96,25 @@ export default function ItemDetailScreen({ route, navigation }) {
   const uri = imageUrl(item.image_url);
   const meta = categoryMeta(item.category);
   const canRespond = !item.is_mine && !myClaim && !resolved;
+  const accent = resolved ? c.primary : isFound ? c.found : c.lost;
+  // Three steps that explain the process from this person's point of view
+  const steps = item.is_mine
+    ? [
+        ['mail-unread-outline', 'We email you when someone responds or a similar post appears.'],
+        ['checkmark-circle-outline', isFound ? 'Approve the person who describes a detail only the owner would know.' : 'Approve the person who can tell you where it is.'],
+        ['flag-outline', isFound ? 'Hand it over somewhere public, then tap "Mark as returned".' : 'Once you have it back, tap "I got it back".'],
+      ]
+    : isFound
+      ? [
+          ['chatbubble-ellipses-outline', 'Tap "This is mine" and describe a detail that is not in the post.'],
+          ['checkmark-circle-outline', 'The finder checks it and approves. Then you both see each other\'s contact details.'],
+          ['walk-outline', 'Meet somewhere public on campus and collect it.'],
+        ]
+      : [
+          ['chatbubble-ellipses-outline', 'Tap "I found this" and say where it is now.'],
+          ['checkmark-circle-outline', 'The owner approves. Then you both see each other\'s contact details.'],
+          ['walk-outline', 'Hand it over somewhere public on campus.'],
+        ];
 
   const sendClaim = async () => {
     const ok = await run(() => api(`/items/${id}/claims`, { method: 'POST', body: { message } }))();
@@ -162,12 +181,18 @@ export default function ItemDetailScreen({ route, navigation }) {
         </Banner>
       ) : null}
 
-      <View style={s.statusRow}>
-        <StatusPill status={resolved ? 'resolved' : item.type} />
-        <Text style={s.statusMeta}>{timeAgo(item.created_at)}</Text>
+      {/* Coloured status header */}
+      <View style={[s.statusCard, { backgroundColor: tint(accent, isDark) }]}>
+        <View style={s.statusRow}>
+          <View style={[s.statusIcon, { backgroundColor: accent }]}>
+            <Ionicons name={resolved ? 'checkmark-done' : isFound ? 'hand-left' : 'help-buoy'} size={16} color="#fff" />
+          </View>
+          <Text style={[s.statusLabel, { color: accent }]}>{resolved ? 'Returned to its owner' : isFound ? 'Found item' : 'Lost item'}</Text>
+          <Text style={s.statusMeta}>· {timeAgo(item.created_at)}</Text>
+        </View>
+        <Text style={[s.title, wide && { fontSize: 34, lineHeight: 40 }]}>{item.title}</Text>
+        {item.description ? <Text style={s.description}>{item.description}</Text> : null}
       </View>
-      <Text style={[s.title, wide && { fontSize: 34, lineHeight: 40 }]}>{item.title}</Text>
-      {item.description ? <Text style={s.description}>{item.description}</Text> : null}
 
       <View style={s.props}>
         <Prop label={isFound ? 'Found at' : 'Lost at'} s={s}>
@@ -199,6 +224,34 @@ export default function ItemDetailScreen({ route, navigation }) {
 
       <ErrorText>{error}</ErrorText>
       {wide && action ? <View style={{ marginTop: 20 }}>{action}</View> : null}
+
+      {/* What happens next, in three steps */}
+      {!resolved ? (
+        <View style={s.stepsCard}>
+          <Text style={s.stepsTitle}>{item.is_mine ? 'What happens next' : 'How to get it back'}</Text>
+          {steps.map(([icon, text], n) => (
+            <View key={text} style={s.stepRow}>
+              <View style={[s.stepNum, { backgroundColor: tint(accent, isDark) }]}>
+                <Ionicons name={icon} size={16} color={accent} />
+              </View>
+              <Text style={s.stepText}><Text style={s.stepIndex}>{n + 1}. </Text>{text}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* Safety and sharing */}
+      <View style={[s.infoCard, { backgroundColor: tint(c.warn, isDark) }]}>
+        <Ionicons name="shield-checkmark-outline" size={18} color={c.warn} />
+        <Text style={s.infoText}>Meet somewhere public on campus, like the library desk or canteen. Never pay anyone to get an item back.</Text>
+      </View>
+      {!resolved ? (
+        <Pressable onPress={share} style={({ hovered, pressed }) => [s.infoCard, { backgroundColor: tint(c.primary, isDark) }, (hovered || pressed) && { opacity: 0.85 }]} accessibilityRole="button">
+          <Ionicons name="share-social-outline" size={18} color={c.primary} />
+          <Text style={s.infoText}>{isFound ? 'Know whose this is?' : 'Know someone who might have seen it?'} <Text style={{ color: c.primary, fontFamily: font.semibold }}>Share the link in your class group</Text></Text>
+          <Ionicons name="chevron-forward" size={16} color={c.primary} />
+        </Pressable>
+      ) : null}
 
       {item.is_mine ? (
         <>
@@ -421,10 +474,21 @@ const makeStyles = (c) => ({
   noPhotoIcon: { width: 60, height: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   noPhotoText: { fontFamily: font.medium, fontSize: 13, color: c.faint },
 
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statusMeta: { fontFamily: font.medium, fontSize: 13, color: c.faint },
+  statusCard: { borderRadius: 20, padding: 18 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  statusLabel: { fontFamily: font.bold, fontSize: 14 },
+  statusMeta: { fontFamily: font.medium, fontSize: 13, color: c.muted },
   title: { fontFamily: font.extrabold, fontSize: 28, lineHeight: 34, color: c.text, letterSpacing: -0.9, marginTop: 12 },
-  description: { fontFamily: font.regular, fontSize: 15, lineHeight: 23, color: c.muted, marginTop: 10 },
+  description: { fontFamily: font.regular, fontSize: 15, lineHeight: 23, color: c.text, marginTop: 8, opacity: 0.8 },
+  stepsCard: { marginTop: 22, borderRadius: 18, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, padding: 16, gap: 12 },
+  stepsTitle: { fontFamily: font.bold, fontSize: 16, color: c.text, letterSpacing: -0.3, marginBottom: 2 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepNum: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  stepText: { flex: 1, fontFamily: font.regular, fontSize: 14, color: c.text, lineHeight: 20 },
+  stepIndex: { fontFamily: font.bold },
+  infoCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, marginTop: 12 },
+  infoText: { flex: 1, fontFamily: font.medium, fontSize: 13, color: c.text, lineHeight: 19 },
 
   props: { marginTop: 22, borderRadius: 14, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, paddingHorizontal: 16 },
   prop: { flexDirection: 'row', alignItems: 'center', minHeight: 46, gap: 12 },

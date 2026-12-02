@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api';
 import ItemCard from '../ItemCard';
-import { font, useStyles, useTheme } from '../theme';
+import { font, tint, useStyles, useTheme } from '../theme';
 import { EmptyState, ErrorText, ScreenHeader, Skeleton, SpringPress, StatusPill, Thumb, timeAgo, Toggle, useUi } from '../ui';
 
 export default function ActivityScreen({ navigation }) {
-  const { colors: c } = useTheme();
+  const { colors: c, isDark } = useTheme();
   const s = useStyles(makeStyles);
   const ui = useUi();
   const [tab, setTab] = useState('posts');
@@ -43,12 +44,24 @@ export default function ActivityScreen({ navigation }) {
 
   const header = (
     <View>
-      <ScreenHeader title="Activity" />
+      <ScreenHeader title="Activity" subtitle="Your posts and the responses you've sent" />
+
+      {/* At a glance */}
+      {loaded ? (
+        <View style={s.tiles}>
+          <Tile s={s} color={c.primary} bg={tint(c.primary, isDark)} icon="document-text-outline" value={posts.filter((p) => p.status === 'open').length} label="Open posts" />
+          <Tile s={s} color={c.warn} bg={tint(c.warn, isDark)} icon="notifications-outline" value={pendingTotal} label="To review" />
+          <Tile s={s} color={c.found} bg={tint(c.found, isDark)} icon="checkmark-done-outline" value={posts.filter((p) => p.status === 'resolved').length + claims.filter((cl) => cl.status === 'approved').length} label="Sorted out" />
+        </View>
+      ) : null}
+
       {pendingTotal ? (
-        <Pressable onPress={() => setTab('posts')} style={({ hovered }) => [ui.panel, s.alert, hovered && { borderColor: c.border }]}>
-          <View style={s.alertDot} />
-          <Text style={s.alertTitle}>{pendingTotal} {pendingTotal > 1 ? 'responses need' : 'response needs'} your review</Text>
-          <Text style={s.alertSub}>Open a post to decide</Text>
+        <Pressable onPress={() => setTab('posts')} style={({ hovered }) => [s.alert, { backgroundColor: tint(c.warn, isDark) }, hovered && { opacity: 0.85 }]}>
+          <View style={[s.alertIcon, { backgroundColor: c.warn }]}><Ionicons name="notifications" size={16} color="#fff" /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.alertTitle}>{pendingTotal} {pendingTotal > 1 ? 'responses need' : 'response needs'} your review</Text>
+            <Text style={s.alertSub}>Open the post marked "to review" below to approve or decline</Text>
+          </View>
         </Pressable>
       ) : null}
       <Toggle
@@ -131,11 +144,25 @@ export default function ActivityScreen({ navigation }) {
   );
 }
 
+function Tile({ icon, value, label, color, bg, s }) {
+  return (
+    <View style={[s.tile, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={18} color={color} />
+      <Text style={[s.tileValue, { color }]}>{value}</Text>
+      <Text style={s.tileLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const makeStyles = (c) => ({
-  alert: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 18 },
-  alertDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.warn },
+  tiles: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  tile: { flex: 1, borderRadius: 16, padding: 12 },
+  tileValue: { fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.5, marginTop: 6 },
+  tileLabel: { fontFamily: font.medium, fontSize: 12, color: c.muted },
+  alertIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, marginBottom: 18 },
   alertTitle: { fontFamily: font.semibold, fontSize: 14, color: c.text },
-  alertSub: { fontFamily: font.regular, fontSize: 13, color: c.faint },
+  alertSub: { fontFamily: font.regular, fontSize: 12.5, color: c.muted, marginTop: 2 },
   sep: { height: 1, backgroundColor: c.divider, marginLeft: 66 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   title: { fontFamily: font.semibold, fontSize: 15, color: c.text },

@@ -5,7 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { API_URL } from '../config';
-import { font, useStyles, useTheme } from '../theme';
+import { BrandGradient } from '../decor';
+import { font, tint, useStyles, useTheme } from '../theme';
 import { Avatar, ErrorText, ScreenHeader, Toggle, useUi } from '../ui';
 
 const STEPS = [
@@ -18,7 +19,7 @@ const STEPS = [
 
 export default function ProfileScreen({ navigation }) {
   const { user, setUser, signOut } = useAuth();
-  const { mode, setMode, colors: c } = useTheme();
+  const { mode, setMode, colors: c, isDark } = useTheme();
   const s = useStyles(makeStyles);
   const ui = useUi();
   const [stats, setStats] = useState(null);
@@ -43,6 +44,9 @@ export default function ProfileScreen({ navigation }) {
         posts: mine.items.length,
         returned: mine.items.filter((i) => i.status === 'resolved').length,
         responses: sent.claims.length,
+        // Items this person helped get back: approved responses they sent, plus found posts they returned
+        helped: sent.claims.filter((cl) => cl.status === 'approved').length
+          + mine.items.filter((i) => i.type === 'found' && i.status === 'resolved').length,
       }))
       .catch(() => {});
   }, []));
@@ -51,21 +55,36 @@ export default function ProfileScreen({ navigation }) {
     <ScrollView style={[ui.screen, { backgroundColor: c.bg }]} contentContainerStyle={[ui.content, { paddingBottom: 120 }]}>
       <ScreenHeader title="Profile" />
 
-      <View style={s.account}>
-        <Avatar name={user.name} size={52} />
+      {/* Colourful account card */}
+      <BrandGradient style={s.account}>
+        <View style={s.avatarRing}><Avatar name={user.name} size={56} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={s.name}>{user.name}</Text>
+          <Text style={s.name} numberOfLines={1}>{user.name}</Text>
           <Text style={s.email} numberOfLines={1}>{user.email}{user.phone ? `  ·  ${user.phone}` : ''}</Text>
+          <View style={s.badges}>
+            <View style={s.badge}><Ionicons name="checkmark-circle" size={13} color="#fff" /><Text style={s.badgeText}>Verified student</Text></View>
+            {user.is_admin ? <View style={s.badge}><Ionicons name="shield-checkmark" size={13} color="#fff" /><Text style={s.badgeText}>Moderator</Text></View> : null}
+          </View>
         </View>
+      </BrandGradient>
+
+      <View style={s.stats}>
+        <Stat value={stats?.posts} label="Posts" color={c.primary} bg={tint(c.primary, isDark)} s={s} />
+        <Stat value={stats?.returned} label="Returned" color={c.found} bg={tint(c.found, isDark)} s={s} />
+        <Stat value={stats?.responses} label="Responses" color={c.primaryEnd} bg={tint(c.primaryEnd, isDark)} s={s} />
       </View>
 
-      <View style={[ui.panel, s.stats]}>
-        <Stat value={stats?.posts} label="Posts" s={s} />
-        <View style={s.statLine} />
-        <Stat value={stats?.returned} label="Returned" s={s} />
-        <View style={s.statLine} />
-        <Stat value={stats?.responses} label="Responses" s={s} />
-      </View>
+      {/* Impact */}
+      {stats ? (
+        <View style={[s.impact, { backgroundColor: tint(c.warn, isDark) }]}>
+          <View style={[s.impactIcon, { backgroundColor: c.warn }]}><Ionicons name={stats.helped ? 'trophy' : 'heart'} size={18} color="#fff" /></View>
+          <Text style={s.impactText}>
+            {stats.helped
+              ? `You've helped return ${stats.helped} ${stats.helped === 1 ? 'item' : 'items'} on campus. Thank you!`
+              : 'Found something? Posting it is the fastest way to get it back to its owner.'}
+          </Text>
+        </View>
+      ) : null}
 
       <Text style={ui.section}>Settings</Text>
       <View style={ui.panel}>
@@ -129,24 +148,30 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-function Stat({ value, label, s }) {
+function Stat({ value, label, color, bg, s }) {
   return (
-    <View style={s.stat}>
-      <Text style={s.statValue}>{value ?? '–'}</Text>
+    <View style={[s.stat, { backgroundColor: bg }]}>
+      <Text style={[s.statValue, { color }]}>{value ?? '–'}</Text>
       <Text style={s.statLabel}>{label}</Text>
     </View>
   );
 }
 
 const makeStyles = (c) => ({
-  account: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  name: { fontFamily: font.bold, fontSize: 18, color: c.text, letterSpacing: -0.4 },
-  email: { fontFamily: font.regular, fontSize: 13, color: c.faint, marginTop: 2 },
-  stats: { flexDirection: 'row', marginTop: 20, paddingVertical: 14 },
-  stat: { flex: 1, alignItems: 'center' },
-  statValue: { fontFamily: font.bold, fontSize: 20, color: c.text },
-  statLabel: { fontFamily: font.medium, fontSize: 12, color: c.faint, marginTop: 2 },
-  statLine: { width: 1, backgroundColor: c.divider },
+  account: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 18, overflow: 'hidden' },
+  avatarRing: { padding: 3, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.35)' },
+  name: { fontFamily: font.bold, fontSize: 19, color: '#fff', letterSpacing: -0.4 },
+  email: { fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 9, height: 24 },
+  badgeText: { fontFamily: font.semibold, fontSize: 11.5, color: '#fff' },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  stat: { flex: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 12 },
+  statValue: { fontFamily: font.extrabold, fontSize: 24, letterSpacing: -0.6 },
+  statLabel: { fontFamily: font.medium, fontSize: 12, color: c.muted, marginTop: 1 },
+  impact: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, marginTop: 12 },
+  impactIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  impactText: { flex: 1, fontFamily: font.medium, fontSize: 13.5, color: c.text, lineHeight: 19 },
   wrapRow: { flexWrap: 'wrap', paddingVertical: 10 },
   rowTitle: { flex: 1, fontFamily: font.semibold, fontSize: 14, color: c.text },
   rowSub: { fontFamily: font.regular, fontSize: 13, color: c.faint, marginTop: 2, lineHeight: 18 },

@@ -266,13 +266,16 @@ export default function FeedScreen({ navigation, route }) {
 }
 
 function ActionCard({ icon, title, sub, color, bg, onPress, s }) {
+  // The wrapper makes each card take half the row (SpringPress styles only its inner view)
   return (
-    <SpringPress onPress={onPress} scaleTo={0.97} style={[s.action, { backgroundColor: bg }]} accessibilityRole="button" accessibilityLabel={title}>
-      <View style={[s.actionIcon, { backgroundColor: color }]}><Ionicons name={icon} size={22} color="#fff" /></View>
-      <Text style={s.actionTitle}>{title}</Text>
-      <Text style={s.actionSub}>{sub}</Text>
-      <Ionicons name="arrow-forward" size={16} color={color} style={s.actionArrow} />
-    </SpringPress>
+    <View style={{ flex: 1 }}>
+      <SpringPress onPress={onPress} scaleTo={0.97} style={[s.action, { backgroundColor: bg }]} accessibilityRole="button" accessibilityLabel={title}>
+        <View style={[s.actionIcon, { backgroundColor: color }]}><Ionicons name={icon} size={22} color="#fff" /></View>
+        <Text style={s.actionTitle}>{title}</Text>
+        <Text style={s.actionSub}>{sub}</Text>
+        <Ionicons name="arrow-forward" size={16} color={color} style={s.actionArrow} />
+      </SpringPress>
+    </View>
   );
 }
 
