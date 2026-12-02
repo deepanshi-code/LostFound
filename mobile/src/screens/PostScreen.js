@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../api';
 import { categoryMeta } from '../config';
-import { font, useStyles, useTheme } from '../theme';
+import { font, tint, useStyles, useTheme } from '../theme';
 import { Button, CategorySheet, ErrorText, Field, formatDate, PropChip, Sheet, Toggle, useUi } from '../ui';
 
 const localDate = (daysBack = 0) => {
@@ -13,7 +13,7 @@ const localDate = (daysBack = 0) => {
 };
 // Same rule as the server: a real YYYY-MM-DD date, not in the future
 const validDate = (text) => {
-  const m = /^(d{4})-(d{2})-(d{2})$/.exec(text);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!m) return false;
   const d = new Date(+m[1], +m[2] - 1, +m[3]);
   return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && +m[1] >= 2000 && d <= new Date();
@@ -26,7 +26,7 @@ const PLACES = ['Library', 'Canteen', 'Main gate', 'Hostel', 'Parking', 'Auditor
 
 // Linear-style composer: a big title, a description, then property chips that each open a small picker
 export default function PostScreen({ navigation, route }) {
-  const { colors: c } = useTheme();
+  const { colors: c, isDark } = useTheme();
   const s = useStyles(makeStyles);
   const ui = useUi();
   const { width } = useWindowDimensions();
@@ -90,29 +90,59 @@ export default function PostScreen({ navigation, route }) {
 
   const dayLabel = DAYS.find(([, n]) => localDate(n) === form.date_occurred)?.[0] || (validDate(form.date_occurred) ? formatDate(form.date_occurred) : 'Check the date');
   const cat = form.category ? categoryMeta(form.category) : null;
+  const accent = isLost ? c.lost : c.found;
+  const done = 4 - missing.length;
   const postButton = (
     <Button title={isLost ? 'Post lost item' : 'Post found item'} onPress={submit} loading={busy} disabled={missing.length > 0} />
   );
 
   const composer = (
     <>
-      {/* Lost / Found */}
-      <Toggle
-        value={form.type} onChange={set('type')} style={{ marginBottom: 22 }}
-        options={[{ value: 'lost', label: 'I lost something', dot: c.lost }, { value: 'found', label: 'I found something', dot: c.found }]}
-      />
+      {/* Coloured band: changes with lost / found */}
+      <View style={[s.band, { backgroundColor: tint(accent, isDark) }]}>
+        <View style={s.bandTop}>
+          <View style={[s.bandIcon, { backgroundColor: accent }]}>
+            <Ionicons name={isLost ? 'help-buoy-outline' : 'hand-left-outline'} size={22} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.bandTitle}>{isLost ? 'Report a lost item' : 'Report a found item'}</Text>
+            <Text style={s.bandSub}>{isLost ? 'The campus will keep an eye out for it' : 'Help it get back to its owner'}</Text>
+          </View>
+        </View>
+        <Toggle
+          value={form.type} onChange={set('type')} style={{ marginTop: 14, backgroundColor: c.bg }}
+          options={[{ value: 'lost', label: 'I lost something', dot: c.lost }, { value: 'found', label: 'I found something', dot: c.found }]}
+        />
+      </View>
 
-      <TextInput
-        value={form.title} onChangeText={set('title')} maxLength={80}
-        placeholder={isLost ? 'What did you lose?' : 'What did you find?'}
-        placeholderTextColor={c.faint} style={s.title}
-      />
-      <TextInput
-        value={form.description} onChangeText={set('description')} multiline maxLength={1000}
-        placeholder={isLost ? 'Add details: colour, brand, marks, what was inside…' : 'Describe it in general terms. Keep one detail back to check the real owner.'}
-        placeholderTextColor={c.faint} style={s.description}
-      />
+      {/* Progress */}
+      <View style={s.progressRow}>
+        <Text style={s.progressText}>{done} of 4 details added</Text>
+        <Text style={[s.progressText, { color: accent }]}>{done === 4 ? 'Ready to post' : ''}</Text>
+      </View>
+      <View style={s.progressTrack}><View style={[s.progressFill, { width: `${(done / 4) * 100}%`, backgroundColor: accent }]} /></View>
 
+      <View style={s.inputCard}>
+        <TextInput
+          value={form.title} onChangeText={set('title')} maxLength={80}
+          placeholder={isLost ? 'What did you lose?' : 'What did you find?'}
+          placeholderTextColor={c.faint} style={s.title}
+        />
+        <TextInput
+          value={form.description} onChangeText={set('description')} multiline maxLength={1000}
+          placeholder={isLost ? 'Add details: colour, brand, marks, what was inside…' : 'Describe it in general terms. Keep one detail back to check the real owner.'}
+          placeholderTextColor={c.faint} style={s.description}
+        />
+      </View>
+
+      <Text style={s.label}>Details</Text>
+      <View style={s.chips}>
+        <PropChip icon={cat ? cat.icon : 'pricetag-outline'} iconColor={cat?.color} value={form.category} placeholder="Category" onPress={() => setPicker('category')} />
+        <PropChip icon="location-outline" value={form.location.trim()} placeholder={isLost ? 'Where you lost it' : 'Where you found it'} onPress={() => setPicker('place')} />
+        <PropChip icon="calendar-outline" value={dayLabel} onPress={() => setPicker('date')} />
+      </View>
+
+      <Text style={s.label}>Photo <Text style={s.optional}>· optional, but it really helps</Text></Text>
       {photo ? (
         <View style={s.photoWrap}>
           <Image source={{ uri: photo.uri }} style={s.photo} />
@@ -120,19 +150,30 @@ export default function PostScreen({ navigation, route }) {
             <Ionicons name="close" size={16} color="#fff" />
           </Pressable>
         </View>
-      ) : null}
+      ) : (
+        <View style={s.photoRow}>
+          <Pressable onPress={() => pickPhoto(false)} style={({ hovered }) => [s.drop, hovered && { borderColor: accent }]} accessibilityRole="button">
+            <View style={[s.dropIcon, { backgroundColor: tint(c.primary, isDark) }]}><Ionicons name="images-outline" size={22} color={c.primary} /></View>
+            <Text style={s.dropTitle}>Add a photo</Text>
+            <Text style={s.dropSub}>Posts with a photo are recognised much faster</Text>
+          </Pressable>
+          {Platform.OS !== 'web' ? (
+            <Pressable onPress={() => pickPhoto(true)} style={({ pressed }) => [s.drop, s.dropSmall, pressed && { borderColor: accent }]} accessibilityRole="button">
+              <View style={[s.dropIcon, { backgroundColor: tint(c.primary, isDark) }]}><Ionicons name="camera-outline" size={22} color={c.primary} /></View>
+              <Text style={s.dropTitle}>Camera</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
 
-      {/* Properties */}
-      <View style={s.chips}>
-        <PropChip icon={cat ? cat.icon : 'pricetag-outline'} iconColor={cat?.color} value={form.category} placeholder="Category" onPress={() => setPicker('category')} />
-        <PropChip icon="location-outline" value={form.location.trim()} placeholder={isLost ? 'Where you lost it' : 'Where you found it'} onPress={() => setPicker('place')} />
-        <PropChip icon="calendar-outline" value={dayLabel} onPress={() => setPicker('date')} />
-        {!photo ? (
-          <PropChip icon="image-outline" placeholder="Photo" onPress={() => pickPhoto(false)} />
-        ) : null}
-        {!photo && Platform.OS !== 'web' ? (
-          <PropChip icon="camera-outline" placeholder="Camera" onPress={() => pickPhoto(true)} />
-        ) : null}
+      {/* A tip that fits what they are doing */}
+      <View style={[s.tip, { backgroundColor: tint(c.warn, isDark) }]}>
+        <Ionicons name={isLost ? 'search-outline' : 'key-outline'} size={18} color={c.warn} />
+        <Text style={s.tipText}>
+          {isLost
+            ? 'Check Home first: someone may already have found it. Matching posts are also emailed to you automatically.'
+            : 'Keep one detail out of the description (a sticker, the lock screen, what is inside). Ask the owner for it before handing over.'}
+        </Text>
       </View>
 
       <ErrorText>{error}</ErrorText>
@@ -142,7 +183,6 @@ export default function PostScreen({ navigation, route }) {
   return (
     <View style={[ui.screen, { backgroundColor: c.bg }]}>
       <ScrollView contentContainerStyle={[s.page, wide && s.pageWide]} keyboardShouldPersistTaps="handled">
-        <Text style={s.heading}>New report</Text>
         {wide ? (
           <View style={s.card}>
             {composer}
@@ -202,12 +242,31 @@ export default function PostScreen({ navigation, route }) {
 const makeStyles = (c) => ({
   page: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 150, width: '100%', maxWidth: 640, alignSelf: 'center' },
   pageWide: { maxWidth: 720, paddingTop: 48, paddingBottom: 64 },
-  heading: { fontFamily: font.semibold, fontSize: 13, color: c.faint, marginBottom: 14 },
+  band: { borderRadius: 20, padding: 16 },
+  bandTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bandIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  bandTitle: { fontFamily: font.bold, fontSize: 19, color: c.text, letterSpacing: -0.4 },
+  bandSub: { fontFamily: font.regular, fontSize: 13, color: c.muted, marginTop: 2 },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18, marginBottom: 6 },
+  progressText: { fontFamily: font.semibold, fontSize: 12, color: c.muted },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: c.surface, overflow: 'hidden', marginBottom: 16 },
+  progressFill: { height: 6, borderRadius: 3 },
+  inputCard: { borderRadius: 16, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, paddingHorizontal: 16, paddingVertical: 10 },
+  label: { fontFamily: font.bold, fontSize: 14, color: c.text, marginTop: 20, marginBottom: 10 },
+  optional: { fontFamily: font.regular, color: c.faint },
+  photoRow: { flexDirection: 'row', gap: 10 },
+  drop: { flex: 1, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.border, padding: 16, alignItems: 'center', gap: 6 },
+  dropSmall: { flex: 0, width: 110, justifyContent: 'center' },
+  dropIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  dropTitle: { fontFamily: font.semibold, fontSize: 14, color: c.text },
+  dropSub: { fontFamily: font.regular, fontSize: 12, color: c.muted, textAlign: 'center' },
+  tip: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 14, marginTop: 20, alignItems: 'flex-start' },
+  tipText: { flex: 1, fontFamily: font.medium, fontSize: 13, color: c.text, lineHeight: 19 },
   card: { borderRadius: 18, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, padding: 24, boxShadow: `0 20px 60px ${c.shadow}` },
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 8, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.divider },
 
   title: {
-    fontFamily: font.bold, fontSize: 26, letterSpacing: -0.7, color: c.text, paddingVertical: 4,
+    fontFamily: font.bold, fontSize: 22, letterSpacing: -0.5, color: c.text, paddingVertical: 4,
     ...(Platform.OS === 'web' && { outlineStyle: 'none' }),
   },
   description: {
@@ -215,14 +274,14 @@ const makeStyles = (c) => ({
     textAlignVertical: 'top', ...(Platform.OS === 'web' && { outlineStyle: 'none' }),
   },
 
-  photoWrap: { marginTop: 12, alignSelf: 'flex-start' },
-  photo: { width: 140, height: 140, borderRadius: 14, backgroundColor: c.surface },
+  photoWrap: { alignSelf: 'flex-start' },
+  photo: { width: 180, height: 180, borderRadius: 16, backgroundColor: c.surface },
   removePhoto: {
     position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13,
     backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center',
   },
 
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20, marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bar: {
     position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14,
     backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.divider, paddingVertical: 12, paddingHorizontal: 20,
