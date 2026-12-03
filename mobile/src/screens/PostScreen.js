@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../api';
 import { categoryMeta } from '../config';
+import { PageHero, SectionHead } from '../hero';
 import { font, tint, useStyles, useTheme } from '../theme';
 import { Button, CategorySheet, ErrorText, Field, formatDate, PropChip, Sheet, Toggle, useUi } from '../ui';
 
@@ -99,21 +100,17 @@ export default function PostScreen({ navigation, route }) {
   const composer = (
     <>
       {/* Coloured band: changes with lost / found */}
-      <View style={[s.band, { backgroundColor: tint(accent, isDark) }]}>
-        <View style={s.bandTop}>
-          <View style={[s.bandIcon, { backgroundColor: accent }]}>
-            <Ionicons name={isLost ? 'help-buoy-outline' : 'hand-left-outline'} size={22} color="#fff" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.bandTitle}>{isLost ? 'Report a lost item' : 'Report a found item'}</Text>
-            <Text style={s.bandSub}>{isLost ? 'The campus will keep an eye out for it' : 'Help it get back to its owner'}</Text>
-          </View>
-        </View>
+      <PageHero
+        topInset={!wide} eyebrow="New report"
+        title={isLost ? 'Report a lost item' : 'Report a found item'}
+        subtitle={isLost ? 'The campus will keep an eye out for it.' : 'Help it get back to its owner.'}
+        photos={isLost ? ['umbrella', 'calculator', 'bottle'] : ['earbuds', 'glasses', 'calculator']}
+      >
         <Toggle
-          value={form.type} onChange={set('type')} style={{ marginTop: 14, backgroundColor: c.bg }}
+          value={form.type} onChange={set('type')} style={{ marginTop: 16, backgroundColor: c.bg }}
           options={[{ value: 'lost', label: 'I lost something', dot: c.lost }, { value: 'found', label: 'I found something', dot: c.found }]}
         />
-      </View>
+      </PageHero>
 
       {/* Progress */}
       <View style={s.progressRow}>
@@ -122,6 +119,7 @@ export default function PostScreen({ navigation, route }) {
       </View>
       <View style={s.progressTrack}><View style={[s.progressFill, { width: `${(done / 4) * 100}%`, backgroundColor: accent }]} /></View>
 
+      <SectionHead eyebrow="Step 1" title="What is it?" style={{ marginTop: 4 }} />
       <View style={s.inputCard}>
         <TextInput
           value={form.title} onChangeText={set('title')} maxLength={80}
@@ -135,14 +133,14 @@ export default function PostScreen({ navigation, route }) {
         />
       </View>
 
-      <Text style={s.label}>Details</Text>
+      <SectionHead eyebrow="Step 2" title="Where and when" style={{ marginTop: 24 }} />
       <View style={s.chips}>
         <PropChip icon={cat ? cat.icon : 'pricetag-outline'} iconColor={cat?.color} value={form.category} placeholder="Category" onPress={() => setPicker('category')} />
         <PropChip icon="location-outline" value={form.location.trim()} placeholder={isLost ? 'Where you lost it' : 'Where you found it'} onPress={() => setPicker('place')} />
         <PropChip icon="calendar-outline" value={dayLabel} onPress={() => setPicker('date')} />
       </View>
 
-      <Text style={s.label}>Photo <Text style={s.optional}>· optional, but it really helps</Text></Text>
+      <SectionHead eyebrow="Step 3 · optional" title="Add a photo" style={{ marginTop: 24 }} />
       {photo ? (
         <View style={s.photoWrap}>
           <Image source={{ uri: photo.uri }} style={s.photo} />
@@ -240,7 +238,7 @@ export default function PostScreen({ navigation, route }) {
 }
 
 const makeStyles = (c) => ({
-  page: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 150, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  page: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 150, width: '100%', maxWidth: 640, alignSelf: 'center' },
   pageWide: { maxWidth: 720, paddingTop: 48, paddingBottom: 64 },
   band: { borderRadius: 20, padding: 16 },
   bandTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -5,7 +5,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api';
 import ItemCard from '../ItemCard';
 import { font, tint, useStyles, useTheme } from '../theme';
-import { EmptyState, ErrorText, ScreenHeader, Skeleton, SpringPress, StatusPill, Thumb, timeAgo, Toggle, useUi } from '../ui';
+import { PageHero, SectionHead } from '../hero';
+import { EmptyState, ErrorText, Skeleton, SpringPress, StatusPill, Thumb, timeAgo, Toggle, useUi } from '../ui';
 
 export default function ActivityScreen({ navigation }) {
   const { colors: c, isDark } = useTheme();
@@ -44,7 +45,8 @@ export default function ActivityScreen({ navigation }) {
 
   const header = (
     <View>
-      <ScreenHeader title="Activity" subtitle="Your posts and the responses you've sent" />
+      <PageHero topInset eyebrow="Your activity" title="Posts and responses" subtitle="Everything you have reported, and every response you have sent." photos={['glasses', 'bottle', 'umbrella']} />
+      <SectionHead eyebrow="At a glance" title="Your numbers" />
 
       {/* At a glance */}
       {loaded ? (

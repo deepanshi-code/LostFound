@@ -7,6 +7,7 @@ import { useAuth } from '../AuthContext';
 import { API_URL } from '../config';
 import { BrandGradient } from '../decor';
 import { font, tint, useStyles, useTheme } from '../theme';
+import { SectionHead } from '../hero';
 import { Avatar, ErrorText, ScreenHeader, Toggle, useUi } from '../ui';
 
 const STEPS = [
@@ -86,7 +87,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
       ) : null}
 
-      <Text style={ui.section}>Settings</Text>
+      <SectionHead eyebrow="Preferences" title="Settings" />
       <View style={ui.panel}>
         <View style={[ui.panelRow, ui.panelBorder, s.wrapRow]}>
           <Ionicons name="contrast-outline" size={18} color={c.muted} />
@@ -114,7 +115,7 @@ export default function ProfileScreen({ navigation }) {
       </View>
       <ErrorText>{error}</ErrorText>
 
-      <Text style={ui.section}>How it works</Text>
+      <SectionHead eyebrow="Guide" title="How it works" />
       <View style={ui.panel}>
         {STEPS.map(([, title, text], i) => (
           <View key={title} style={[ui.panelRow, s.step, i < STEPS.length - 1 && ui.panelBorder]}>

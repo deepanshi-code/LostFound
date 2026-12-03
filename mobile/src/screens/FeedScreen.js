@@ -7,7 +7,8 @@ import { api, imageUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { CATEGORIES, categoryMeta } from '../config';
 import GridCard, { GridCardSkeleton } from '../GridCard';
-import { BrandGradient, BrandMark } from '../decor';
+import { BrandMark } from '../decor';
+import { PageHero, SectionHead } from '../hero';
 import { font, tint, useStyles, useTheme } from '../theme';
 import { Avatar, CategorySheet, Chip, EmptyState, ErrorText, PropChip, SpringPress, Thumb, timeAgo, Toggle, useUi } from '../ui';
 
@@ -126,10 +127,12 @@ export default function FeedScreen({ navigation, route }) {
       </View>
 
       {/* Hero: headline, the main task (search) and the two ways in */}
-      <BrandGradient style={s.hero}>
-        <Text style={s.heroEyebrow}>{greeting()}, {firstName}</Text>
-        <Text style={s.heroTitle}>{filtered ? 'Find it faster' : 'Lost something on campus?'}</Text>
-        {!filtered ? <Text style={s.heroSub}>Search what's been handed in, or post it and the campus will help.</Text> : null}
+      <PageHero
+        eyebrow={`${greeting()}, ${firstName}`}
+        title={filtered ? 'Find it faster' : 'Lost something on campus?'}
+        subtitle={filtered ? null : "Search what's been handed in, or post it and the campus will help."}
+        photos={filtered ? null : ['bottle', 'glasses', 'earbuds']}
+      >
         <View style={s.search}>
           <Ionicons name="search" size={17} color={c.faint} />
           <TextInput
@@ -154,7 +157,7 @@ export default function FeedScreen({ navigation, route }) {
             </Pressable>
           </View>
         ) : null}
-      </BrandGradient>
+      </PageHero>
 
       {!filtered ? (
         <>
@@ -170,7 +173,7 @@ export default function FeedScreen({ navigation, route }) {
 
           {stats ? (
             <>
-              <SectionHead s={s} eyebrow="At a glance" title="Campus numbers" />
+              <SectionHead eyebrow="At a glance" title="Campus numbers" />
               <View style={s.stats}>
                 <StatTile s={s} color={c.lost} bg={tint(c.lost, isDark)} icon="help-buoy-outline" value={stats.lost_open} label="Still lost" onPress={() => setType('lost')} />
                 <StatTile s={s} color={c.found} bg={tint(c.found, isDark)} icon="hand-left-outline" value={stats.found_open} label="Waiting for owner" onPress={() => setType('found')} />
@@ -179,7 +182,7 @@ export default function FeedScreen({ navigation, route }) {
             </>
           ) : null}
 
-          <SectionHead s={s} eyebrow="Browse" title="By category" action="View all" onAction={() => navigation.navigate('Explore')} />
+          <SectionHead eyebrow="Browse" title="By category" action="View all" onAction={() => navigation.navigate('Explore')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillScroll} contentContainerStyle={s.pills}>
             {QUICK.map((name) => {
               const m = categoryMeta(name);
@@ -198,7 +201,7 @@ export default function FeedScreen({ navigation, route }) {
 
           {returned.length ? (
             <>
-              <SectionHead s={s} eyebrow="Success stories" title="Recently returned" />
+              <SectionHead eyebrow="Success stories" title="Recently returned" />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillScroll} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
                 {returned.map((it) => (
                   <SpringPress key={it.id} onPress={() => open(it.id)} scaleTo={0.97} style={s.returned}>
@@ -221,7 +224,7 @@ export default function FeedScreen({ navigation, route }) {
             </View>
           </View>
 
-          <SectionHead s={s} eyebrow="Latest" title="New on campus" />
+          <SectionHead eyebrow="Latest" title="New on campus" />
         </>
       ) : null}
 
@@ -296,25 +299,6 @@ export default function FeedScreen({ navigation, route }) {
         keyboardShouldPersistTaps="handled"
       />
       <CategorySheet visible={picker} onClose={() => setPicker(false)} value={category} onPick={setCategory} />
-    </View>
-  );
-}
-
-// Small uppercase label above a serif title, with an optional "View all" link
-function SectionHead({ eyebrow, title, action, onAction, s }) {
-  const { colors: c } = useTheme();
-  return (
-    <View style={s.sectionHead}>
-      <View style={{ flex: 1 }}>
-        <Text style={s.eyebrow}>{eyebrow}</Text>
-        <Text style={s.sectionTitle}>{title}</Text>
-      </View>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={8} style={s.viewAll}>
-          <Text style={s.viewAllText}>{action}</Text>
-          <Ionicons name="arrow-forward" size={14} color={c.primary} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
