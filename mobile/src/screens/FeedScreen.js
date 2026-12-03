@@ -7,6 +7,7 @@ import { api, imageUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { CATEGORIES, categoryMeta } from '../config';
 import GridCard, { GridCardSkeleton } from '../GridCard';
+import { BrandGradient, BrandMark } from '../decor';
 import { font, tint, useStyles, useTheme } from '../theme';
 import { Avatar, CategorySheet, Chip, EmptyState, ErrorText, PropChip, SpringPress, Thumb, timeAgo, Toggle, useUi } from '../ui';
 
@@ -114,49 +115,71 @@ export default function FeedScreen({ navigation, route }) {
 
   const cat = category ? categoryMeta(category) : null;
   const header = (
-    <View style={{ paddingTop: insets.top + 14 }}>
+    <View style={{ paddingTop: insets.top + 12 }}>
+      {/* Slim top bar, like a university site's header */}
       <View style={s.topRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.hello}>{greeting()}</Text>
-          <Text style={s.name} numberOfLines={1}>Hi, {firstName}</Text>
-        </View>
+        <BrandMark size={32} />
+        <Text style={s.brand} numberOfLines={1}>Campus Lost & Found</Text>
         <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={s.avatar}>
-          <Avatar name={user.name} size={40} />
+          <Avatar name={user.name} size={36} />
         </Pressable>
       </View>
 
-      <View style={s.search}>
-        <Ionicons name="search" size={17} color={c.faint} />
-        <TextInput
-          ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search keys, ID card, library…" placeholderTextColor={c.faint}
-          returnKeyType="search" style={s.searchInput}
-        />
-        {query ? (
-          <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
-            <Ionicons name="close-circle" size={17} color={c.faint} />
-          </Pressable>
-        ) : Platform.OS === 'web' ? <Text style={s.kbd}>/</Text> : null}
-      </View>
+      {/* Hero: headline, the main task (search) and the two ways in */}
+      <BrandGradient style={s.hero}>
+        <Text style={s.heroEyebrow}>{greeting()}, {firstName}</Text>
+        <Text style={s.heroTitle}>{filtered ? 'Find it faster' : 'Lost something on campus?'}</Text>
+        {!filtered ? <Text style={s.heroSub}>Search what's been handed in, or post it and the campus will help.</Text> : null}
+        <View style={s.search}>
+          <Ionicons name="search" size={17} color={c.faint} />
+          <TextInput
+            ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search keys, ID card, library…" placeholderTextColor={c.faint}
+            returnKeyType="search" style={s.searchInput}
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+              <Ionicons name="close-circle" size={17} color={c.faint} />
+            </Pressable>
+          ) : Platform.OS === 'web' ? <Text style={s.kbd}>/</Text> : null}
+        </View>
+        {!filtered ? (
+          <View style={s.heroActions}>
+            <Pressable onPress={() => report('lost')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnSolid, (pressed || hovered) && { opacity: 0.9 }]} accessibilityRole="button">
+              <Ionicons name="help-buoy-outline" size={18} color="#1B1B1B" />
+              <Text style={[s.heroBtnText, { color: '#1B1B1B' }]}>I lost something</Text>
+            </Pressable>
+            <Pressable onPress={() => report('found')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnOutline, (pressed || hovered) && { backgroundColor: 'rgba(255,255,255,0.12)' }]} accessibilityRole="button">
+              <Ionicons name="hand-left-outline" size={18} color="#fff" />
+              <Text style={s.heroBtnText}>I found something</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </BrandGradient>
 
       {!filtered ? (
         <>
-          {/* Two big ways in */}
-          <View style={s.actions}>
-            <ActionCard s={s} color={c.lost} bg={tint(c.lost, isDark)} icon="help-buoy-outline" title="I lost something" sub="Post it in about a minute" onPress={() => report('lost')} />
-            <ActionCard s={s} color={c.found} bg={tint(c.found, isDark)} icon="hand-left-outline" title="I found something" sub="Help it get back home" onPress={() => report('found')} />
-          </View>
-
-          {/* Live campus numbers */}
+          {/* Live campus status */}
           {stats ? (
-            <View style={s.stats}>
-              <StatTile s={s} color={c.lost} bg={tint(c.lost, isDark)} value={stats.lost_open} label="Still lost" onPress={() => setType('lost')} />
-              <StatTile s={s} color={c.found} bg={tint(c.found, isDark)} value={stats.found_open} label="Waiting for owner" onPress={() => setType('found')} />
-              <StatTile s={s} color={c.primary} bg={tint(c.primary, isDark)} value={stats.reunited} label="Returned" />
+            <View style={s.status}>
+              <View style={[s.liveDot, { backgroundColor: c.found }]} />
+              <Text style={s.statusText}>
+                <Text style={s.statusStrong}>Live on campus</Text>  ·  {stats.lost_open} still lost  ·  {stats.found_open} waiting for owners  ·  {stats.reunited} returned
+              </Text>
             </View>
           ) : null}
 
-          {/* Quick categories */}
-          <Text style={s.section}>Browse by category</Text>
+          {stats ? (
+            <>
+              <SectionHead s={s} eyebrow="At a glance" title="Campus numbers" />
+              <View style={s.stats}>
+                <StatTile s={s} color={c.lost} bg={tint(c.lost, isDark)} icon="help-buoy-outline" value={stats.lost_open} label="Still lost" onPress={() => setType('lost')} />
+                <StatTile s={s} color={c.found} bg={tint(c.found, isDark)} icon="hand-left-outline" value={stats.found_open} label="Waiting for owner" onPress={() => setType('found')} />
+                <StatTile s={s} color={c.gold} bg={tint(c.gold, isDark)} icon="ribbon-outline" value={stats.reunited} label="Returned" />
+              </View>
+            </>
+          ) : null}
+
+          <SectionHead s={s} eyebrow="Browse" title="By category" action="View all" onAction={() => navigation.navigate('Explore')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillScroll} contentContainerStyle={s.pills}>
             {QUICK.map((name) => {
               const m = categoryMeta(name);
@@ -173,13 +196,9 @@ export default function FeedScreen({ navigation, route }) {
             </SpringPress>
           </ScrollView>
 
-          {/* Proof that it works: recently returned items */}
           {returned.length ? (
             <>
-              <View style={s.sectionRow}>
-                <Text style={[s.section, { marginTop: 0, marginBottom: 0 }]}>Recently returned</Text>
-                <Ionicons name="checkmark-circle" size={18} color={c.found} />
-              </View>
+              <SectionHead s={s} eyebrow="Success stories" title="Recently returned" />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillScroll} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
                 {returned.map((it) => (
                   <SpringPress key={it.id} onPress={() => open(it.id)} scaleTo={0.97} style={s.returned}>
@@ -194,18 +213,19 @@ export default function FeedScreen({ navigation, route }) {
             </>
           ) : null}
 
-          {/* Tip of the day */}
-          <View style={[s.tip, { backgroundColor: tint(c.warn, isDark) }]}>
-            <View style={[s.tipIcon, { backgroundColor: c.bg }]}><Ionicons name={tip[0]} size={18} color={c.warn} /></View>
+          <View style={[s.tip, { backgroundColor: c.goldSoft || tint(c.gold, isDark) }]}>
+            <View style={[s.tipIcon, { backgroundColor: c.gold }]}><Ionicons name={tip[0]} size={18} color="#fff" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.tipLabel, { color: c.warn }]}>Tip</Text>
+              <Text style={[s.tipLabel, { color: c.gold }]}>Tip of the day</Text>
               <Text style={s.tipText}>{tip[1]}</Text>
             </View>
           </View>
+
+          <SectionHead s={s} eyebrow="Latest" title="New on campus" />
         </>
       ) : null}
 
-      <View style={s.filters}>
+      <View style={[s.filters, filtered && { marginTop: 18 }]}>
         <Toggle
           value={type} onChange={setType}
           options={[{ value: 'all', label: 'All' }, { value: 'lost', label: 'Lost', dot: c.lost }, { value: 'found', label: 'Found', dot: c.found }]}
@@ -214,15 +234,29 @@ export default function FeedScreen({ navigation, route }) {
           icon={cat ? cat.icon : 'pricetag-outline'} iconColor={cat?.color} value={category} placeholder="Category"
           onPress={() => setPicker(true)} onClear={() => setCategory(null)}
         />
-      </View>
-
-      <View style={s.headingRow}>
-        <Text style={s.heading}>{filtered ? 'Results' : 'New on campus'}</Text>
         {loaded ? <Text style={s.count}>{items.length} {items.length === 1 ? 'item' : 'items'}</Text> : null}
       </View>
       <ErrorText>{error}</ErrorText>
     </View>
   );
+
+  // Footer, like the bottom of a university page
+  const footer = loaded && !filtered ? (
+    <View style={s.footer}>
+      <View style={s.footerBrand}>
+        <BrandMark size={28} />
+        <Text style={s.footerTitle}>Campus Lost & Found</Text>
+      </View>
+      <Text style={s.footerText}>A safe place for students to report and recover lost items. Contact details stay private until you approve a response.</Text>
+      <View style={s.footerLinks}>
+        {[['How it works', 'Profile'], ['Explore categories', 'Explore'], ['My activity', 'Activity']].map(([label, to]) => (
+          <Pressable key={label} onPress={() => navigation.navigate(to)} hitSlop={6}>
+            <Text style={s.footerLink}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  ) : null;
 
   return (
     <View style={[ui.screen, { backgroundColor: c.bg }]}>
@@ -258,6 +292,7 @@ export default function FeedScreen({ navigation, route }) {
           )
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.muted} />}
+        ListFooterComponent={footer}
         keyboardShouldPersistTaps="handled"
       />
       <CategorySheet visible={picker} onClose={() => setPicker(false)} value={category} onPick={setCategory} />
@@ -265,23 +300,29 @@ export default function FeedScreen({ navigation, route }) {
   );
 }
 
-function ActionCard({ icon, title, sub, color, bg, onPress, s }) {
-  // The wrapper makes each card take half the row (SpringPress styles only its inner view)
+// Small uppercase label above a serif title, with an optional "View all" link
+function SectionHead({ eyebrow, title, action, onAction, s }) {
+  const { colors: c } = useTheme();
   return (
-    <View style={{ flex: 1 }}>
-      <SpringPress onPress={onPress} scaleTo={0.97} style={[s.action, { backgroundColor: bg }]} accessibilityRole="button" accessibilityLabel={title}>
-        <View style={[s.actionIcon, { backgroundColor: color }]}><Ionicons name={icon} size={22} color="#fff" /></View>
-        <Text style={s.actionTitle}>{title}</Text>
-        <Text style={s.actionSub}>{sub}</Text>
-        <Ionicons name="arrow-forward" size={16} color={color} style={s.actionArrow} />
-      </SpringPress>
+    <View style={s.sectionHead}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.eyebrow}>{eyebrow}</Text>
+        <Text style={s.sectionTitle}>{title}</Text>
+      </View>
+      {action ? (
+        <Pressable onPress={onAction} hitSlop={8} style={s.viewAll}>
+          <Text style={s.viewAllText}>{action}</Text>
+          <Ionicons name="arrow-forward" size={14} color={c.primary} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-function StatTile({ value, label, color, bg, onPress, s }) {
+function StatTile({ value, label, icon, color, bg, onPress, s }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.statTile, { backgroundColor: bg }, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={icon} size={18} color={color} />
       <Text style={[s.statValue, { color }]}>{value}</Text>
       <Text style={s.statLabel} numberOfLines={2}>{label}</Text>
     </Pressable>
@@ -289,37 +330,48 @@ function StatTile({ value, label, color, bg, onPress, s }) {
 }
 
 const makeStyles = (c) => ({
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
-  hello: { fontFamily: font.medium, fontSize: 14, color: c.muted },
-  name: { fontFamily: font.bold, fontSize: 26, color: c.text, letterSpacing: -0.7, marginTop: 2 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  brand: { flex: 1, fontFamily: font.serifSemi, fontSize: 18, color: c.text },
   avatar: { borderRadius: 999 },
+
+  hero: { borderRadius: 24, padding: 20, paddingTop: 22, overflow: 'hidden' },
+  heroEyebrow: { fontFamily: font.semibold, fontSize: 12, color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase', letterSpacing: 1 },
+  heroTitle: { fontFamily: font.serif, fontSize: 30, lineHeight: 36, color: '#fff', marginTop: 8 },
+  heroSub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginTop: 6 },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 16,
-    backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.divider,
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 16, marginTop: 16,
+    backgroundColor: '#FFFFFF', borderRadius: 14,
   },
   searchInput: {
-    flex: 1, height: '100%', fontFamily: font.medium, fontSize: 15, color: c.text,
+    flex: 1, height: '100%', fontFamily: font.medium, fontSize: 15, color: '#1B1B1B',
     ...(Platform.OS === 'web' && { outlineStyle: 'none' }),
   },
   kbd: {
-    fontFamily: font.semibold, fontSize: 11, color: c.faint, borderWidth: 1, borderColor: c.border,
+    fontFamily: font.semibold, fontSize: 11, color: '#8A8A8A', borderWidth: 1, borderColor: '#DDDDDD',
     borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1,
   },
+  heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
+  heroBtn: { flexGrow: 1, flexBasis: 150, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 12, paddingHorizontal: 14 },
+  heroBtnSolid: { backgroundColor: '#F2C14E' },
+  heroBtnOutline: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
+  heroBtnText: { fontFamily: font.bold, fontSize: 14.5, color: '#fff' },
 
-  actions: { flexDirection: 'row', gap: 12, marginTop: 18 },
-  action: { flex: 1, borderRadius: 18, padding: 16, minHeight: 132 },
-  actionIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  actionTitle: { fontFamily: font.bold, fontSize: 16, color: c.text, letterSpacing: -0.3 },
-  actionSub: { fontFamily: font.regular, fontSize: 12.5, color: c.muted, marginTop: 3, lineHeight: 17 },
-  actionArrow: { position: 'absolute', top: 16, right: 16 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingHorizontal: 4 },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { flex: 1, fontFamily: font.regular, fontSize: 12.5, color: c.muted, lineHeight: 18 },
+  statusStrong: { fontFamily: font.semibold, color: c.text },
 
-  stats: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  statTile: { flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 12 },
-  statValue: { fontFamily: font.extrabold, fontSize: 24, letterSpacing: -0.6 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 28, marginBottom: 12 },
+  eyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
+  sectionTitle: { fontFamily: font.serif, fontSize: 21, color: c.text, marginTop: 2 },
+  viewAll: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 3 },
+  viewAllText: { fontFamily: font.semibold, fontSize: 13, color: c.primary },
+
+  stats: { flexDirection: 'row', gap: 10 },
+  statTile: { flex: 1, borderRadius: 16, padding: 12 },
+  statValue: { fontFamily: font.extrabold, fontSize: 24, letterSpacing: -0.6, marginTop: 6 },
   statLabel: { fontFamily: font.medium, fontSize: 12, color: c.muted, marginTop: 1 },
 
-  section: { fontFamily: font.bold, fontSize: 16, color: c.text, letterSpacing: -0.3, marginTop: 26, marginBottom: 12 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 26, marginBottom: 12 },
   pillScroll: { marginHorizontal: -20 },
   pills: { gap: 8, paddingHorizontal: 20 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 999 },
@@ -333,13 +385,18 @@ const makeStyles = (c) => ({
   returnedTitle: { fontFamily: font.semibold, fontSize: 14, color: c.text },
   returnedMeta: { fontFamily: font.regular, fontSize: 12, color: c.found, marginTop: 3 },
 
-  tip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, marginTop: 22 },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, marginTop: 24 },
   tipIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  tipLabel: { fontFamily: font.bold, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6 },
+  tipLabel: { fontFamily: font.bold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 },
   tipText: { fontFamily: font.medium, fontSize: 13.5, color: c.text, marginTop: 2, lineHeight: 19 },
 
-  filters: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 26 },
-  headingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 18, marginBottom: 14 },
-  heading: { fontFamily: font.bold, fontSize: 16, color: c.text, letterSpacing: -0.3 },
-  count: { fontFamily: font.medium, fontSize: 13, color: c.faint },
+  filters: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  count: { flex: 1, textAlign: 'right', fontFamily: font.medium, fontSize: 13, color: c.faint },
+
+  footer: { marginTop: 40, paddingTop: 22, borderTopWidth: 1, borderTopColor: c.divider, gap: 10 },
+  footerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  footerTitle: { fontFamily: font.serifSemi, fontSize: 16, color: c.text },
+  footerText: { fontFamily: font.regular, fontSize: 13, color: c.muted, lineHeight: 19, maxWidth: 520 },
+  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 4 },
+  footerLink: { fontFamily: font.semibold, fontSize: 13, color: c.primary },
 });

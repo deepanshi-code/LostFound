@@ -20,7 +20,7 @@ export function SkyBackground({ children, style }) {
 export function BrandGradient({ children, style }) {
   const { colors: c } = useTheme();
   return (
-    <LinearGradient colors={[c.primary, c.primaryEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
+    <LinearGradient colors={c.brand || [c.primary, c.primaryEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );

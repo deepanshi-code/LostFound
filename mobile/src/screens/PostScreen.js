@@ -245,7 +245,7 @@ const makeStyles = (c) => ({
   band: { borderRadius: 20, padding: 16 },
   bandTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bandIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  bandTitle: { fontFamily: font.bold, fontSize: 19, color: c.text, letterSpacing: -0.4 },
+  bandTitle: { fontFamily: font.serif, fontSize: 22, color: c.text },
   bandSub: { fontFamily: font.regular, fontSize: 13, color: c.muted, marginTop: 2 },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18, marginBottom: 6 },
   progressText: { fontFamily: font.semibold, fontSize: 12, color: c.muted },

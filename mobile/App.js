@@ -11,6 +11,7 @@ import {
   useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { SourceSerif4_600SemiBold, SourceSerif4_700Bold } from '@expo-google-fonts/source-serif-4';
 import { api } from './src/api';
 import { AuthProvider, useAuth } from './src/AuthContext';
 import { BrandGradient } from './src/decor';
@@ -202,7 +203,7 @@ function ThemedApp() {
 export default function App() {
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+    PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, SourceSerif4_600SemiBold, SourceSerif4_700Bold,
   });
   if (!fontsLoaded) return null;
   return (

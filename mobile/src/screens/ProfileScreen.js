@@ -160,7 +160,7 @@ function Stat({ value, label, color, bg, s }) {
 const makeStyles = (c) => ({
   account: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 18, overflow: 'hidden' },
   avatarRing: { padding: 3, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.35)' },
-  name: { fontFamily: font.bold, fontSize: 19, color: '#fff', letterSpacing: -0.4 },
+  name: { fontFamily: font.serif, fontSize: 22, color: '#fff' },
   email: { fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 9, height: 24 },

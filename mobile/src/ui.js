@@ -378,7 +378,7 @@ const uiStyles = (c) => ({
   content: { paddingHorizontal: 20, paddingBottom: 48, maxWidth: 720, width: '100%', alignSelf: 'center' },
 
   screenHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 20 },
-  headerTitle: { fontFamily: font.bold, fontSize: 26, color: c.text, letterSpacing: -0.8 },
+  headerTitle: { fontFamily: font.serif, fontSize: 30, color: c.text, letterSpacing: -0.4 },
   headerSubtitle: { fontFamily: font.regular, fontSize: 14, color: c.faint, marginTop: 4 },
 
   toggle: { flexDirection: 'row', alignSelf: 'flex-start', padding: 3, borderRadius: 11, backgroundColor: c.surface },
@@ -469,5 +469,5 @@ const uiStyles = (c) => ({
     width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '85%', borderWidth: 1, borderColor: c.divider, borderBottomWidth: 0,
   },
   sheetGrabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: 'center', marginBottom: 16 },
-  sheetTitle: { fontFamily: font.bold, fontSize: 19, color: c.text, letterSpacing: -0.4, marginBottom: 4 },
+  sheetTitle: { fontFamily: font.serif, fontSize: 22, color: c.text, letterSpacing: -0.2, marginBottom: 4 },
 });
