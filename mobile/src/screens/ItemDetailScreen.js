@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { api, imageUrl } from '../api';
 import { categoryMeta } from '../config';
 import GridCard from '../GridCard';
+import { SectionHead } from '../hero';
 import { font, tint, useStyles, useTheme } from '../theme';
 import {
   Avatar, Banner, Button, confirm, EmptyState, ErrorText, Field, formatDate, Sheet, Skeleton, StatusPill, timeAgo, useUi,
@@ -194,6 +195,7 @@ export default function ItemDetailScreen({ route, navigation }) {
         {item.description ? <Text style={s.description}>{item.description}</Text> : null}
       </View>
 
+      <SectionHead eyebrow="Details" title="About this item" style={{ marginTop: 26 }} />
       <View style={s.props}>
         <Prop label={isFound ? 'Found at' : 'Lost at'} s={s}>
           <Text style={s.propValue}>{item.location}</Text>
@@ -226,9 +228,9 @@ export default function ItemDetailScreen({ route, navigation }) {
       {wide && action ? <View style={{ marginTop: 20 }}>{action}</View> : null}
 
       {/* What happens next, in three steps */}
+      {!resolved ? <SectionHead eyebrow="Next steps" title={item.is_mine ? 'What happens next' : 'How to get it back'} /> : null}
       {!resolved ? (
         <View style={s.stepsCard}>
-          <Text style={s.stepsTitle}>{item.is_mine ? 'What happens next' : 'How to get it back'}</Text>
           {steps.map(([icon, text], n) => (
             <View key={text} style={s.stepRow}>
               <View style={[s.stepNum, { backgroundColor: tint(accent, isDark) }]}>
@@ -255,7 +257,7 @@ export default function ItemDetailScreen({ route, navigation }) {
 
       {item.is_mine ? (
         <>
-          <SectionLabel s={s} count={claims.length}>Responses</SectionLabel>
+          <SectionLabel s={s} eyebrow="Inbox" count={claims.length}>Responses</SectionLabel>
           {claims.length === 0 ? (
             <Text style={s.empty}>No responses yet. We'll email you when someone replies.</Text>
           ) : (
@@ -274,7 +276,7 @@ export default function ItemDetailScreen({ route, navigation }) {
             ))
           )}
 
-          <SectionLabel s={s} count={matches.length || null}>Possible matches</SectionLabel>
+          <SectionLabel s={s} eyebrow="Suggested for you" count={matches.length || null}>Possible matches</SectionLabel>
           {matches.length === 0 ? (
             <Text style={s.empty}>Nothing similar yet. We compare category, keywords, place and date.</Text>
           ) : (
@@ -294,7 +296,7 @@ export default function ItemDetailScreen({ route, navigation }) {
         </>
       ) : myClaim ? (
         <>
-          <SectionLabel s={s}>Your response</SectionLabel>
+          <SectionLabel s={s} eyebrow="Sent by you">Your response</SectionLabel>
           <Activity s={s} name="You" time={myClaim.created_at} message={myClaim.message} last>
             <View style={{ marginTop: 10 }}><StatusPill status={myClaim.status} /></View>
             <Text style={[s.empty, { marginTop: 10 }]}>
@@ -419,11 +421,15 @@ function Prop({ label, children, s, last }) {
   );
 }
 
-function SectionLabel({ children, count, s }) {
+// Gold label + serif title, with an optional count
+function SectionLabel({ children, eyebrow, count, s }) {
   return (
-    <View style={s.sectionRow}>
-      <Text style={s.section}>{children}</Text>
-      {count ? <View style={s.count}><Text style={s.countText}>{count}</Text></View> : null}
+    <View style={s.sectionWrap}>
+      {eyebrow ? <Text style={s.sectionEyebrow}>{eyebrow}</Text> : null}
+      <View style={s.sectionRow}>
+        <Text style={s.section}>{children}</Text>
+        {count ? <View style={s.count}><Text style={s.countText}>{count}</Text></View> : null}
+      </View>
     </View>
   );
 }
@@ -481,7 +487,7 @@ const makeStyles = (c) => ({
   statusMeta: { fontFamily: font.medium, fontSize: 13, color: c.muted },
   title: { fontFamily: font.serif, fontSize: 30, lineHeight: 36, color: c.text, marginTop: 10 },
   description: { fontFamily: font.regular, fontSize: 15, lineHeight: 23, color: c.text, marginTop: 8, opacity: 0.8 },
-  stepsCard: { marginTop: 22, borderRadius: 18, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, padding: 16, gap: 12 },
+  stepsCard: { borderRadius: 18, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, padding: 16, gap: 12 },
   stepsTitle: { fontFamily: font.serif, fontSize: 19, color: c.text, marginBottom: 2 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepNum: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -490,7 +496,7 @@ const makeStyles = (c) => ({
   infoCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, marginTop: 12 },
   infoText: { flex: 1, fontFamily: font.medium, fontSize: 13, color: c.text, lineHeight: 19 },
 
-  props: { marginTop: 22, borderRadius: 14, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, paddingHorizontal: 16 },
+  props: { borderRadius: 14, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card, paddingHorizontal: 16 },
   prop: { flexDirection: 'row', alignItems: 'center', minHeight: 46, gap: 12 },
   propBorder: { borderBottomWidth: 1, borderBottomColor: c.divider },
   propLabel: { width: 92, fontFamily: font.medium, fontSize: 13, color: c.faint },
@@ -500,8 +506,10 @@ const makeStyles = (c) => ({
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
   noteText: { flex: 1, fontFamily: font.regular, fontSize: 13, color: c.faint },
 
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 34, marginBottom: 16 },
-  section: { fontFamily: font.bold, fontSize: 15, color: c.text, letterSpacing: -0.2 },
+  sectionWrap: { marginTop: 30, marginBottom: 14 },
+  sectionEyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  section: { fontFamily: font.serif, fontSize: 21, color: c.text },
   count: { minWidth: 20, height: 20, borderRadius: 6, paddingHorizontal: 6, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   countText: { fontFamily: font.bold, fontSize: 11, color: c.muted },
   empty: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: c.faint },

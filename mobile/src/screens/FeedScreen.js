@@ -113,6 +113,9 @@ export default function FeedScreen({ navigation, route }) {
   const open = (id) => navigation.navigate('ItemDetail', { id });
   const tip = TIPS[new Date().getDate() % TIPS.length];
   const firstName = (user.name || '').split(' ')[0];
+  // Photos of the newest posts, topped up with demo photos if there aren't three yet
+  const heroPhotos = [...items, ...returned].filter((i) => i.image_url).slice(0, 3).map((i) => imageUrl(i.image_url))
+    .concat(['bottle', 'glasses', 'earbuds']).slice(0, 3);
 
   const cat = category ? categoryMeta(category) : null;
   const header = (
@@ -131,7 +134,7 @@ export default function FeedScreen({ navigation, route }) {
         eyebrow={`${greeting()}, ${firstName}`}
         title={filtered ? 'Find it faster' : 'Lost something on campus?'}
         subtitle={filtered ? null : "Search what's been handed in, or post it and the campus will help."}
-        photos={filtered ? null : ['bottle', 'glasses', 'earbuds']}
+        photos={filtered ? null : heroPhotos}
       >
         <View style={s.search}>
           <Ionicons name="search" size={17} color={c.faint} />

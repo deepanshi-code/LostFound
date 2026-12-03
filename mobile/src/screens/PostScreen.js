@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../api';
 import { categoryMeta } from '../config';
-import { PageHero, SectionHead } from '../hero';
+import { PageTitle, SectionHead } from '../hero';
 import { font, tint, useStyles, useTheme } from '../theme';
 import { Button, CategorySheet, ErrorText, Field, formatDate, PropChip, Sheet, Toggle, useUi } from '../ui';
 
@@ -100,17 +100,12 @@ export default function PostScreen({ navigation, route }) {
   const composer = (
     <>
       {/* Coloured band: changes with lost / found */}
-      <PageHero
-        topInset={!wide} eyebrow="New report"
-        title={isLost ? 'Report a lost item' : 'Report a found item'}
-        subtitle={isLost ? 'The campus will keep an eye out for it.' : 'Help it get back to its owner.'}
-        photos={isLost ? ['umbrella', 'calculator', 'bottle'] : ['earbuds', 'glasses', 'calculator']}
-      >
-        <Toggle
-          value={form.type} onChange={set('type')} style={{ marginTop: 16, backgroundColor: c.bg }}
+      {wide ? <Text style={s.wideEyebrow}>New report</Text> : <PageTitle eyebrow="New report" title={isLost ? 'Report a lost item' : 'Report a found item'} subtitle={isLost ? 'The campus will keep an eye out for it.' : 'Help it get back to its owner.'} />}
+      {wide ? <Text style={s.wideTitle}>{isLost ? 'Report a lost item' : 'Report a found item'}</Text> : null}
+      <Toggle
+          value={form.type} onChange={set('type')} style={{ marginBottom: 8 }}
           options={[{ value: 'lost', label: 'I lost something', dot: c.lost }, { value: 'found', label: 'I found something', dot: c.found }]}
         />
-      </PageHero>
 
       {/* Progress */}
       <View style={s.progressRow}>
@@ -238,6 +233,8 @@ export default function PostScreen({ navigation, route }) {
 }
 
 const makeStyles = (c) => ({
+  wideEyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
+  wideTitle: { fontFamily: font.serif, fontSize: 28, color: c.text, marginTop: 4, marginBottom: 14 },
   page: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 150, width: '100%', maxWidth: 640, alignSelf: 'center' },
   pageWide: { maxWidth: 720, paddingTop: 48, paddingBottom: 64 },
   band: { borderRadius: 20, padding: 16 },

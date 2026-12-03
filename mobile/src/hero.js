@@ -14,23 +14,37 @@ const PHOTOS = {
   umbrella: require('../assets/welcome/umbrella.jpg'),
 };
 
-// Three tilted photo cards, overlapping like pinned notices
-export function PhotoStack({ photos = ['bottle', 'glasses', 'earbuds'], size = 64 }) {
-  const spots = [[0, size * 0.18, -8], [size * 0.62, 0, 6], [size * 0.34, size * 0.7, -3]];
+// A neat row of photos. Each entry is a photo URL, or the name of a bundled demo photo.
+export function PhotoRow({ photos, size = 56 }) {
   return (
-    <View style={{ width: size * 1.62, height: size * 1.7 }} pointerEvents="none">
-      {photos.slice(0, 3).map((key, i) => (
+    <View style={{ flexDirection: 'row', gap: 8 }} pointerEvents="none">
+      {photos.slice(0, 3).map((p, i) => (
         <View
-          key={key}
+          key={`${p}${i}`}
           style={{
-            position: 'absolute', left: spots[i][0], top: spots[i][1], width: size, height: size, borderRadius: size * 0.22,
-            borderWidth: 3, borderColor: '#FFFFFF', overflow: 'hidden', backgroundColor: '#FFFFFF',
-            transform: [{ rotate: `${spots[i][2]}deg` }], boxShadow: '0 8px 18px rgba(0,0,0,0.25)',
+            width: size, height: size, borderRadius: size * 0.24, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)',
+            overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.2)',
           }}
         >
-          <Image source={PHOTOS[key]} style={{ width: '100%', height: '100%' }} />
+          <Image source={PHOTOS[p] || { uri: p }} style={{ width: '100%', height: '100%' }} />
         </View>
       ))}
+    </View>
+  );
+}
+
+// Slim page title (no coloured box): a small gold label, a serif title and an optional line under it
+export function PageTitle({ eyebrow, title, subtitle, right }) {
+  const s = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[s.pageTitle, { paddingTop: insets.top + 18 }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {eyebrow ? <Text style={s.sectionEyebrow}>{eyebrow}</Text> : null}
+        <Text style={s.pageTitleText}>{title}</Text>
+        {subtitle ? <Text style={s.pageSubtitle}>{subtitle}</Text> : null}
+      </View>
+      {right}
     </View>
   );
 }
@@ -40,17 +54,17 @@ export function PageHero({ eyebrow, title, subtitle, photos, topInset, children 
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const photoSize = width >= 700 ? 84 : 56;
+  const wide = width >= 700;
   return (
     <View style={topInset ? { paddingTop: insets.top + 14 } : null}>
       <BrandGradient style={s.hero}>
-        <View style={s.heroTop}>
-          <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={[s.heroTop, !wide && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+          <View style={{ flex: 1, minWidth: 0, alignSelf: 'stretch' }}>
             {eyebrow ? <Text style={s.eyebrow}>{eyebrow}</Text> : null}
-            <Text style={[s.title, width >= 700 && { fontSize: 36, lineHeight: 42 }]}>{title}</Text>
+            <Text style={[s.title, wide && { fontSize: 36, lineHeight: 42 }]}>{title}</Text>
             {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
           </View>
-          {photos ? <PhotoStack photos={photos} size={photoSize} /> : null}
+          {photos?.length ? <PhotoRow photos={photos} size={wide ? 84 : 56} /> : null}
         </View>
         {children}
       </BrandGradient>
@@ -84,6 +98,9 @@ const makeStyles = (c) => ({
   eyebrow: { fontFamily: font.semibold, fontSize: 12, color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase', letterSpacing: 1 },
   title: { fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: '#FFFFFF', marginTop: 6 },
   subtitle: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.88)', marginTop: 6 },
+  pageTitle: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingBottom: 18 },
+  pageTitleText: { fontFamily: font.serif, fontSize: 30, lineHeight: 36, color: c.text, marginTop: 4 },
+  pageSubtitle: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 28, marginBottom: 12 },
   sectionEyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
   sectionTitle: { fontFamily: font.serif, fontSize: 21, color: c.text, marginTop: 2 },

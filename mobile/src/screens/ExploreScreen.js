@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { api } from '../api';
 import { CATEGORIES } from '../config';
 import { font, tint, useStyles, useTheme } from '../theme';
-import { PageHero, SectionHead } from '../hero';
+import { PageTitle, SectionHead } from '../hero';
 import { useUi } from '../ui';
 
 // Browse by category: a compact list, categories with open items first
@@ -28,13 +28,10 @@ export default function ExploreScreen({ navigation }) {
 
   return (
     <ScrollView style={[ui.screen, { backgroundColor: c.bg }]} contentContainerStyle={[ui.content, { maxWidth: 960, paddingBottom: 110 }]}>
-      <PageHero
-        topInset eyebrow="Explore" title="Browse by category" photos={['calculator', 'umbrella', 'earbuds']}
-        subtitle={total ? `${total} open ${total === 1 ? 'item' : 'items'} in ${active.length} ${active.length === 1 ? 'category' : 'categories'}.` : 'Every category students lose things in.'}
-      />
+      <PageTitle eyebrow="Explore" title="Browse by category" subtitle={total ? `${total} open ${total === 1 ? 'item' : 'items'} in ${active.length} ${active.length === 1 ? 'category' : 'categories'}.` : 'Every category students lose things in.'} />
       {active.length ? (
         <>
-          <SectionHead eyebrow="Active now" title="With open items" />
+          <SectionHead eyebrow="Active now" title="With open items" style={{ marginTop: 4 }} />
           <Group items={active} counts={counts} onOpen={open} twoCols={twoCols} s={s} ui={ui} />
         </>
       ) : null}
