@@ -74,9 +74,11 @@ export const font = {
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
   extrabold: 'PlusJakartaSans_800ExtraBold',
-  // Serif for big titles, for an academic feel
-  serif: 'SourceSerif4_700Bold',
-  serifSemi: 'SourceSerif4_600SemiBold',
+  // Headings are bold sans-serif (portal style). The names are kept so existing styles still work.
+  serif: 'PlusJakartaSans_800ExtraBold',
+  serifSemi: 'PlusJakartaSans_700Bold',
+  // Serif italic is kept only for quotes
+  quote: 'SourceSerif4_600SemiBold',
 };
 
 const THEME_KEY = 'lf_theme';
@@ -84,7 +86,8 @@ const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
   const system = useColorScheme();
-  const [mode, setModeState] = useState('system'); // 'system' | 'light' | 'dark'
+  // Dark navy by default (portal look); people can still pick Light or System in Profile
+  const [mode, setModeState] = useState('dark'); // 'system' | 'light' | 'dark'
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

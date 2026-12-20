@@ -139,14 +139,22 @@ export default function FeedScreen({ navigation, route }) {
             <Text style={s.dateText}>{today}</Text>
           </View>
         ) : null}
-        <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={s.avatar}>
-          <Avatar name={user.name} size={36} />
-        </Pressable>
+        {desktop ? (
+          <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={({ hovered }) => [s.nameChip, hovered && { borderColor: c.primary }]}>
+            <Avatar name={user.name} size={30} />
+            <Text style={s.nameChipText}>{firstName}</Text>
+            <Ionicons name="chevron-down" size={14} color={c.muted} />
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={s.avatar}>
+            <Avatar name={user.name} size={36} />
+          </Pressable>
+        )}
       </View>
 
       {/* Search card */}
-      <View style={s.searchCard}>
-        <View style={s.search}>
+      <View style={[s.searchCard, desktop && s.searchCardRow]}>
+        <View style={[s.search, desktop && { flex: 1, maxWidth: 640 }]}>
           <Ionicons name="search" size={17} color={c.faint} />
           <TextInput
             ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search lost and found items, places…" placeholderTextColor={c.faint}
@@ -158,6 +166,15 @@ export default function FeedScreen({ navigation, route }) {
             </Pressable>
           ) : Platform.OS === 'web' ? <Text style={s.kbd}>/</Text> : null}
         </View>
+        {desktop ? (
+          <View style={s.profileChip}>
+            <Avatar name={user.name} size={38} />
+            <View style={{ minWidth: 0 }}>
+              <Text style={s.profileChipName} numberOfLines={1}>{user.name}</Text>
+              <Text style={s.profileChipSub} numberOfLines={1}>{user.is_admin ? 'Verified student · Moderator' : 'Verified student'}</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       {!filtered ? (
@@ -384,6 +401,12 @@ function StatTile({ value, label, icon, color, bg, onPress, s }) {
 }
 
 const makeStyles = (c) => ({
+  nameChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 6, paddingRight: 12, borderRadius: 999, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card },
+  nameChipText: { fontFamily: font.bold, fontSize: 14, color: c.text },
+  searchCardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  profileChip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 16, borderWidth: 1, borderColor: c.divider, backgroundColor: c.surface, maxWidth: 340 },
+  profileChipName: { fontFamily: font.bold, fontSize: 14, color: c.text, textTransform: 'uppercase', letterSpacing: 0.3 },
+  profileChipSub: { fontFamily: font.regular, fontSize: 12, color: c.muted, marginTop: 1 },
   topEyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
   topTitle: { fontFamily: font.serif, fontSize: 28, color: c.text, marginTop: 2 },
   dateChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card },
@@ -407,8 +430,8 @@ const makeStyles = (c) => ({
   idValue: { flex: 1, fontFamily: font.semibold, fontSize: 13, color: '#FFFFFF' },
 
   quote: { flexDirection: 'row', gap: 14, marginTop: 16, padding: 18, paddingLeft: 20, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.divider, borderLeftWidth: 4, borderLeftColor: c.primary },
-  quoteMark: { fontFamily: font.serif, fontSize: 52, lineHeight: 52, color: c.primary, marginTop: -4 },
-  quoteText: { fontFamily: font.serifSemi, fontStyle: 'italic', fontSize: 17, lineHeight: 25, color: c.text },
+  quoteMark: { fontFamily: font.quote, fontSize: 56, lineHeight: 52, color: c.primary, marginTop: -4 },
+  quoteText: { fontFamily: font.quote, fontStyle: 'italic', fontSize: 17, lineHeight: 25, color: c.text },
   quoteBy: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 8, textAlign: 'right' },
 
   featureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
