@@ -3,7 +3,7 @@ import { StyleSheet, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Calm, photo-first palette (Airbnb / Apple feel): white space, refined greys, one brand blue.
-// University look: bright blue as the brand colour with a gold accent, on white. Red/green are used only for Lost/Found status.
+// University look: violet as the brand colour with a gold accent, on white. Red/green are used only for Lost/Found status.
 const light = {
   bg: '#FFFFFF',
   sky: ['#FFFFFF', '#FFFFFF', '#FFFFFF'], // page background (flat on purpose)
@@ -15,10 +15,10 @@ const light = {
   text: '#222222',
   muted: '#6A6A6A',
   faint: '#929292',
-  primary: '#2563EB',
-  primaryEnd: '#1D4ED8',  // brand gradient end
-  primarySoft: '#EAF1FF',
-  brand: ['#3B7BFF', '#1F4FD6'], // bright blue band for headers and primary buttons
+  primary: '#6D4AFF',
+  primaryEnd: '#5434E0',  // brand gradient end
+  primarySoft: '#F0ECFF',
+  brand: ['#7C5CFF', '#5232D8'], // violet band for headers and primary buttons
   gold: '#A8780F',
   goldSoft: '#FBF3DE',
   onPrimary: '#FFFFFF',
@@ -47,10 +47,10 @@ const dark = {
   text: '#F4F6FC',
   muted: '#AEB8D2',
   faint: '#7886A8',
-  primary: '#7FAAFF',
-  primaryEnd: '#5B8CFF',
-  primarySoft: '#1A2540',
-  brand: ['#2E66E8', '#1D44B5'],
+  primary: '#A995FF',
+  primaryEnd: '#8B73FF',
+  primarySoft: '#251D4D',
+  brand: ['#7352FF', '#4E2FCC'],
   gold: '#E6B84A',
   goldSoft: '#2B2414',
   onPrimary: '#FFFFFF',
