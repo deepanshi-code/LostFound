@@ -116,7 +116,7 @@ export default function AuthScreen() {
 
   return (
     // Campus photo, blurred, behind a frosted glass login card (assets/campus.jpg: replace it with your own photo)
-    <ImageBackground source={CAMPUS} resizeMode="cover" blurRadius={wide ? 6 : 8} style={{ flex: 1, backgroundColor: '#0E2347' }}>
+    <ImageBackground source={CAMPUS} resizeMode="cover" blurRadius={wide ? 6 : 4} style={{ flex: 1, backgroundColor: '#0E2347' }}>
       <LinearGradient
         colors={['rgba(8,24,58,0.62)', 'rgba(8,24,58,0.28)', 'rgba(8,24,58,0.70)']}
         start={{ x: 0, y: 0 }} end={{ x: wide ? 1 : 0, y: 1 }}
