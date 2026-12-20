@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { BrandMark } from '../decor';
-import { PhotoCollage } from '../welcomeScenes';
-import { font, softShadow, useStyles, useTheme } from '../theme';
+import { font, useStyles, useTheme } from '../theme';
 import { Banner, Button, ErrorText, Field, Segmented, useUi } from '../ui';
 
 const RESEND_SECONDS = 60;
+// Login background. Replace this file with your own campus photo (same name) to use it.
+const CAMPUS = require('../../assets/campus.jpg');
 
 
 
@@ -111,30 +115,45 @@ export default function AuthScreen() {
   const wide = width >= 960;
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    // Campus photo, blurred, behind a frosted glass login card (assets/campus.jpg: replace it with your own photo)
+    <ImageBackground source={CAMPUS} resizeMode="cover" blurRadius={wide ? 6 : 8} style={{ flex: 1, backgroundColor: '#0E2347' }}>
+      <LinearGradient
+        colors={['rgba(8,24,58,0.62)', 'rgba(8,24,58,0.28)', 'rgba(8,24,58,0.70)']}
+        start={{ x: 0, y: 0 }} end={{ x: wide ? 1 : 0, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={[s.page, wide && s.pageWide]} keyboardShouldPersistTaps="handled">
+            {/* Glass brand chip, top left */}
+            <View style={[s.brandChip, wide && s.brandChipWide]}>
+              <BrandMark size={30} />
+              <Text style={s.brandChipText}>Campus Lost & Found</Text>
+            </View>
+
             {wide ? (
               <View style={s.hero}>
-                <View style={s.brandRow}>
-                  <BrandMark size={40} />
-                  <Text style={s.brandName}>Campus Lost & Found</Text>
-                </View>
-                <Text style={s.heroTitle}>
-                  Lost something on campus?{'\n'}
-                  <Text style={{ color: c.primary }}>Let's bring it back.</Text>
-                </Text>
+                <Text style={s.heroEyebrow}>For students, by students</Text>
+                <Text style={s.heroTitle}>Lost something on campus?{'\n'}Let's bring it back.</Text>
                 <Text style={s.heroText}>Report lost and found items, get matched automatically, and hand things back safely.</Text>
-                <View style={{ marginTop: 28 }}><PhotoCollage size={400} /></View>
+                <View style={s.features}>
+                  {[['shield-checkmark-outline', 'Verified college accounts'], ['lock-closed-outline', 'Contact shared only after approval'], ['sparkles-outline', 'Automatic matching']].map(([icon, text]) => (
+                    <View key={text} style={s.feature}>
+                      <Ionicons name={icon} size={16} color="#FFFFFF" />
+                      <Text style={s.featureText}>{text}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             ) : null}
 
             <View style={[s.formCol, wide && { width: 440 }]}>
               <View style={[s.card, wide && s.cardWide]}>
                 <View style={s.cardHead}>
-                  <BrandMark size={56} />
-                  {!wide ? <Text style={s.brandSmall}>Campus Lost & Found</Text> : null}
+                  <View style={s.accountLabel}>
+                    <Ionicons name="lock-closed-outline" size={13} color={c.gold} />
+                    <Text style={s.accountLabelText}>Your campus account</Text>
+                  </View>
                   <Text style={s.title}>{title}</Text>
                   <Text style={s.subtitle}>{subtitle}</Text>
                 </View>
@@ -241,27 +260,49 @@ export default function AuthScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </View>
+    </ImageBackground>
   );
 }
 
 const makeStyles = (c) => ({
-  page: { flexGrow: 1, padding: 24, paddingTop: 24, paddingBottom: 40, alignItems: 'center', justifyContent: 'center' },
-  pageWide: { flexDirection: 'row', gap: 64, paddingHorizontal: 56, paddingBottom: 48, maxWidth: 1240, width: '100%', alignSelf: 'center' },
+  page: { flexGrow: 1, padding: 20, paddingTop: 72, paddingBottom: 40, alignItems: 'center', justifyContent: 'center' },
+  pageWide: { flexDirection: 'row', gap: 72, paddingHorizontal: 56, paddingTop: 96, paddingBottom: 56, maxWidth: 1240, width: '100%', alignSelf: 'center' },
 
-  hero: { flex: 1, maxWidth: 560, paddingBottom: 40 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 40 },
-  brandName: { fontFamily: font.bold, fontSize: 18, color: c.text, letterSpacing: -0.3 },
-  heroTitle: { fontFamily: font.extrabold, fontSize: 46, lineHeight: 54, color: c.text, letterSpacing: -1.6 },
-  heroText: { fontFamily: font.regular, fontSize: 17, lineHeight: 27, color: c.muted, marginTop: 18, maxWidth: 480 },
+  // Frosted "glass" pieces over the photo
+  brandChip: {
+    position: 'absolute', top: 18, left: 20, flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingVertical: 7, paddingLeft: 7, paddingRight: 14, borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+    ...(Platform.OS === 'web' && { backdropFilter: 'blur(12px)' }),
+  },
+  brandChipWide: { top: 28, left: 56 },
+  brandChipText: { fontFamily: font.serifSemi, fontSize: 16, color: '#FFFFFF' },
+
+  hero: { flex: 1, maxWidth: 560 },
+  heroEyebrow: { fontFamily: font.bold, fontSize: 12, color: '#F2C14E', textTransform: 'uppercase', letterSpacing: 1.6 },
+  heroTitle: { fontFamily: font.serif, fontSize: 50, lineHeight: 58, color: '#FFFFFF', marginTop: 12, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 18 },
+  heroText: { fontFamily: font.regular, fontSize: 17, lineHeight: 27, color: 'rgba(255,255,255,0.88)', marginTop: 18, maxWidth: 480 },
+  features: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 28 },
+  feature: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 38, borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
+  },
+  featureText: { fontFamily: font.semibold, fontSize: 13, color: '#FFFFFF' },
 
   formCol: { width: '100%', maxWidth: 460, gap: 16 },
-  card: { paddingVertical: 8 },
-  cardWide: { backgroundColor: c.card, borderRadius: 24, padding: 32, borderWidth: 1, borderColor: c.divider, ...softShadow(c, 12, 40) },
-  cardHead: { alignItems: 'center', marginBottom: 24 },
-  brandSmall: { fontFamily: font.semibold, fontSize: 13, color: c.muted, marginTop: 12, letterSpacing: 0.2 },
-  title: { fontFamily: font.extrabold, fontSize: 26, color: c.text, letterSpacing: -0.8, marginTop: 14, textAlign: 'center' },
-  subtitle: { fontFamily: font.regular, fontSize: 14, color: c.muted, marginTop: 6, lineHeight: 21, textAlign: 'center' },
+  // Glass card with a layered shadow and a light top edge, so it looks lifted off the photo
+  card: {
+    backgroundColor: c.card + 'EB', borderRadius: 26, padding: 22, paddingTop: 26,
+    borderWidth: 1, borderColor: c.bg === '#FFFFFF' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)',
+    boxShadow: '0 40px 80px -24px rgba(0,0,0,0.6), 0 14px 30px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.55)',
+    ...(Platform.OS === 'web' && { backdropFilter: 'blur(18px)' }),
+  },
+  cardWide: { padding: 32, paddingTop: 34 },
+  cardHead: { alignItems: 'flex-start', marginBottom: 22 },
+  accountLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  accountLabelText: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.4 },
+  title: { fontFamily: font.serif, fontSize: 30, color: c.text, marginTop: 8 },
+  subtitle: { fontFamily: font.regular, fontSize: 14, color: c.muted, marginTop: 4, lineHeight: 21 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 18, alignSelf: 'flex-start' },
   backText: { fontFamily: font.semibold, fontSize: 14, color: c.muted },
   sentTo: { fontFamily: font.regular, fontSize: 14, color: c.muted, marginBottom: 16, textAlign: 'center' },
@@ -274,5 +315,5 @@ const makeStyles = (c) => ({
   forgot: { alignSelf: 'flex-end', marginTop: -6, marginBottom: 20 },
   link: { fontFamily: font.bold, fontSize: 14, color: c.primary },
   resendRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 20, marginBottom: 8 },
-  footer: { fontFamily: font.regular, fontSize: 12, color: c.faint, textAlign: 'center', lineHeight: 18, paddingHorizontal: 12 },
+  footer: { fontFamily: font.regular, fontSize: 12, color: 'rgba(255,255,255,0.8)', textAlign: 'center', lineHeight: 18, paddingHorizontal: 12 },
 });
