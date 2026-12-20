@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
@@ -13,6 +13,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { SourceSerif4_600SemiBold, SourceSerif4_700Bold } from '@expo-google-fonts/source-serif-4';
 import { api } from './src/api';
+import Sidebar from './src/Sidebar';
 import { AuthProvider, useAuth } from './src/AuthContext';
 import { BrandGradient } from './src/decor';
 import { font, ThemeProvider, useTheme } from './src/theme';
@@ -68,6 +69,9 @@ function ReportButton({ onPress, accessibilityState }) {
 
 function Tabs() {
   const { colors: c } = useTheme();
+  // Wide screens get a portal-style side menu; phones keep the bottom tab bar
+  const { width } = useWindowDimensions();
+  const wide = width >= 1024;
   // Responses waiting for my approval, shown as a badge on Activity
   const [pending, setPending] = useState(0);
   const refreshBadge = useCallback(() => {
@@ -82,7 +86,9 @@ function Tabs() {
   return (
     <Tab.Navigator
       screenListeners={{ focus: refreshBadge }}
+      tabBar={(props) => (wide ? <Sidebar {...props} /> : <BottomTabBar {...props} />)}
       screenOptions={{
+        tabBarPosition: wide ? 'left' : 'bottom',
         headerShown: false, // each tab draws its own large title
         tabBarActiveTintColor: c.text,
         tabBarInactiveTintColor: c.faint,

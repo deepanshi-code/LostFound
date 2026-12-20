@@ -7,8 +7,8 @@ import { api, imageUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { CATEGORIES, categoryMeta } from '../config';
 import GridCard, { GridCardSkeleton } from '../GridCard';
-import { BrandMark } from '../decor';
-import { PageHero, SectionHead } from '../hero';
+import { BrandGradient, BrandMark } from '../decor';
+import { SectionHead } from '../hero';
 import { font, tint, useStyles, useTheme } from '../theme';
 import { Avatar, CategorySheet, Chip, EmptyState, ErrorText, PropChip, SpringPress, Thumb, timeAgo, Toggle, useUi } from '../ui';
 
@@ -37,6 +37,9 @@ export default function FeedScreen({ navigation, route }) {
   const { width } = useWindowDimensions();
   // 2 photo columns on phones, 3 on tablets, 4 on wide screens
   const cols = width >= 1100 ? 4 : width >= 700 ? 3 : 2;
+  const desktop = width >= 1024; // matches the side menu in App.js
+  const sideBySide = width >= 900;
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   const [type, setType] = useState('all');
   const [category, setCategory] = useState(null);
@@ -113,33 +116,40 @@ export default function FeedScreen({ navigation, route }) {
   const open = (id) => navigation.navigate('ItemDetail', { id });
   const tip = TIPS[new Date().getDate() % TIPS.length];
   const firstName = (user.name || '').split(' ')[0];
-  // Photos of the newest posts, topped up with demo photos if there aren't three yet
-  const heroPhotos = [...items, ...returned].filter((i) => i.image_url).slice(0, 3).map((i) => imageUrl(i.image_url))
-    .concat(['bottle', 'glasses', 'earbuds']).slice(0, 3);
 
   const cat = category ? categoryMeta(category) : null;
   const header = (
     <View style={{ paddingTop: insets.top + 12 }}>
-      {/* Slim top bar, like a university site's header */}
+      {/* Top bar: on desktop the side menu already shows the brand, so show the page name and date instead */}
       <View style={s.topRow}>
-        <BrandMark size={32} />
-        <Text style={s.brand} numberOfLines={1}>Campus Lost & Found</Text>
+        {desktop ? (
+          <View style={{ flex: 1 }}>
+            <Text style={s.topEyebrow}>Student portal</Text>
+            <Text style={s.topTitle}>Dashboard</Text>
+          </View>
+        ) : (
+          <>
+            <BrandMark size={32} />
+            <Text style={s.brand} numberOfLines={1}>Campus Lost & Found</Text>
+          </>
+        )}
+        {desktop ? (
+          <View style={s.dateChip}>
+            <Ionicons name="calendar-outline" size={14} color={c.primary} />
+            <Text style={s.dateText}>{today}</Text>
+          </View>
+        ) : null}
         <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={s.avatar}>
           <Avatar name={user.name} size={36} />
         </Pressable>
       </View>
 
-      {/* Hero: headline, the main task (search) and the two ways in */}
-      <PageHero
-        eyebrow={`${greeting()}, ${firstName}`}
-        title={filtered ? 'Find it faster' : 'Lost something on campus?'}
-        subtitle={filtered ? null : "Search what's been handed in, or post it and the campus will help."}
-        photos={filtered ? null : heroPhotos}
-      >
+      {/* Search card */}
+      <View style={s.searchCard}>
         <View style={s.search}>
           <Ionicons name="search" size={17} color={c.faint} />
           <TextInput
-            ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search keys, ID card, library…" placeholderTextColor={c.faint}
+            ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search lost and found items, places…" placeholderTextColor={c.faint}
             returnKeyType="search" style={s.searchInput}
           />
           {query ? (
@@ -148,31 +158,65 @@ export default function FeedScreen({ navigation, route }) {
             </Pressable>
           ) : Platform.OS === 'web' ? <Text style={s.kbd}>/</Text> : null}
         </View>
-        {!filtered ? (
-          <View style={s.heroActions}>
-            <Pressable onPress={() => report('lost')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnSolid, (pressed || hovered) && { opacity: 0.9 }]} accessibilityRole="button">
-              <Ionicons name="help-buoy-outline" size={18} color="#1B1B1B" />
-              <Text style={[s.heroBtnText, { color: '#1B1B1B' }]}>I lost something</Text>
-            </Pressable>
-            <Pressable onPress={() => report('found')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnOutline, (pressed || hovered) && { backgroundColor: 'rgba(255,255,255,0.12)' }]} accessibilityRole="button">
-              <Ionicons name="hand-left-outline" size={18} color="#fff" />
-              <Text style={s.heroBtnText}>I found something</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </PageHero>
+      </View>
 
       {!filtered ? (
         <>
-          {/* Live campus status */}
-          {stats ? (
-            <View style={s.status}>
-              <View style={[s.liveDot, { backgroundColor: c.found }]} />
-              <Text style={s.statusText}>
-                <Text style={s.statusStrong}>Live on campus</Text>  ·  {stats.lost_open} still lost  ·  {stats.found_open} waiting for owners  ·  {stats.reunited} returned
-              </Text>
+          {/* Welcome banner with a campus card, like a student portal */}
+          <BrandGradient style={s.banner}>
+            <View style={[s.bannerRow, !sideBySide && { flexDirection: 'column' }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.bannerEyebrow}>{greeting()}</Text>
+                <Text style={s.bannerTitle}>Welcome back, {firstName}</Text>
+                <Text style={s.bannerText}>Your campus lost and found portal: report items, get matched automatically and hand things back safely.</Text>
+                <View style={s.chips}>
+                  <Chipish icon="checkmark-circle-outline" text="Verified student" s={s} />
+                  {stats ? <Chipish icon="help-buoy-outline" text={`${stats.lost_open} still lost`} s={s} /> : null}
+                  {stats ? <Chipish icon="hand-left-outline" text={`${stats.found_open} waiting for owners`} s={s} /> : null}
+                  {stats ? <Chipish icon="ribbon-outline" text={`${stats.reunited} returned`} s={s} /> : null}
+                </View>
+                <View style={s.heroActions}>
+                  <Pressable onPress={() => report('lost')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnSolid, (pressed || hovered) && { opacity: 0.9 }]} accessibilityRole="button">
+                    <Ionicons name="help-buoy-outline" size={18} color="#1B1B1B" />
+                    <Text style={[s.heroBtnText, { color: '#1B1B1B' }]}>I lost something</Text>
+                  </Pressable>
+                  <Pressable onPress={() => report('found')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnOutline, (pressed || hovered) && { backgroundColor: 'rgba(255,255,255,0.12)' }]} accessibilityRole="button">
+                    <Ionicons name="hand-left-outline" size={18} color="#fff" />
+                    <Text style={s.heroBtnText}>I found something</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <View style={[s.idCard, sideBySide && { width: 320 }]}>
+                <View style={s.idHead}>
+                  <Text style={s.idTitle}>Your campus card</Text>
+                  <Ionicons name="id-card-outline" size={20} color="rgba(255,255,255,0.8)" />
+                </View>
+                <IdRow label="Name" value={user.name} s={s} />
+                <IdRow label="Email" value={user.email} s={s} />
+                <IdRow label="Role" value={user.is_admin ? 'Student · Moderator' : 'Student'} s={s} />
+                <IdRow label="Email alerts" value={user.notify_email === false ? 'Off' : 'On'} s={s} />
+                <IdRow label="Status" value="Active" s={s} last />
+              </View>
             </View>
-          ) : null}
+          </BrandGradient>
+
+          {/* Tip of the day, as a quote */}
+          <View style={s.quote}>
+            <Text style={s.quoteMark}>“</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.quoteText}>{tip[1]}</Text>
+              <Text style={s.quoteBy}>— Campus tip of the day</Text>
+            </View>
+          </View>
+
+          {/* Quick links */}
+          <View style={s.featureGrid}>
+            <Feature s={s} icon="help-buoy" color={c.lost} title="Report a lost item" sub="The campus keeps an eye out" onPress={() => report('lost')} />
+            <Feature s={s} icon="hand-left" color={c.found} title="Report a found item" sub="Help it get back home" onPress={() => report('found')} />
+            <Feature s={s} icon="albums" color={c.primary} title="My activity" sub="Your posts and responses" onPress={() => navigation.navigate('Activity')} />
+            <Feature s={s} icon="compass" color={c.gold} title="Explore categories" sub="Browse by type of item" onPress={() => navigation.navigate('Explore')} />
+          </View>
 
           {stats ? (
             <>
@@ -218,14 +262,6 @@ export default function FeedScreen({ navigation, route }) {
               </ScrollView>
             </>
           ) : null}
-
-          <View style={[s.tip, { backgroundColor: c.goldSoft || tint(c.gold, isDark) }]}>
-            <View style={[s.tipIcon, { backgroundColor: c.gold }]}><Ionicons name={tip[0]} size={18} color="#fff" /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.tipLabel, { color: c.gold }]}>Tip of the day</Text>
-              <Text style={s.tipText}>{tip[1]}</Text>
-            </View>
-          </View>
 
           <SectionHead eyebrow="Latest" title="New on campus" />
         </>
@@ -306,6 +342,37 @@ export default function FeedScreen({ navigation, route }) {
   );
 }
 
+function Chipish({ icon, text, s }) {
+  return (
+    <View style={s.chipish}>
+      <Ionicons name={icon} size={14} color="#FFFFFF" />
+      <Text style={s.chipishText}>{text}</Text>
+    </View>
+  );
+}
+
+function IdRow({ label, value, s, last }) {
+  return (
+    <View style={[s.idRow, !last && s.idRowBorder]}>
+      <Text style={s.idLabel}>{label}</Text>
+      <Text style={s.idValue} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+}
+
+// A quick-link card with a coloured icon and a soft shape in the corner
+function Feature({ icon, color, title, sub, onPress, s }) {
+  const { isDark } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ hovered, pressed }) => [s.feature, (hovered || pressed) && { transform: [{ translateY: -2 }], borderColor: color }]}>
+      <View style={[s.featureBlob, { backgroundColor: tint(color, isDark) }]} />
+      <View style={[s.featureIcon, { backgroundColor: tint(color, isDark) }]}><Ionicons name={icon} size={22} color={color} /></View>
+      <Text style={s.featureTitle}>{title}</Text>
+      <Text style={s.featureSub}>{sub}</Text>
+    </Pressable>
+  );
+}
+
 function StatTile({ value, label, icon, color, bg, onPress, s }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.statTile, { backgroundColor: bg }, pressed && { opacity: 0.8 }]}>
@@ -317,6 +384,40 @@ function StatTile({ value, label, icon, color, bg, onPress, s }) {
 }
 
 const makeStyles = (c) => ({
+  topEyebrow: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2 },
+  topTitle: { fontFamily: font.serif, fontSize: 28, color: c.text, marginTop: 2 },
+  dateChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card },
+  dateText: { fontFamily: font.semibold, fontSize: 13, color: c.text },
+  searchCard: { padding: 12, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.divider },
+
+  banner: { borderRadius: 24, padding: 22, marginTop: 16, overflow: 'hidden' },
+  bannerRow: { flexDirection: 'row', gap: 20 },
+  bannerEyebrow: { fontFamily: font.semibold, fontSize: 12, color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase', letterSpacing: 1 },
+  bannerTitle: { fontFamily: font.serif, fontSize: 32, lineHeight: 38, color: '#FFFFFF', marginTop: 6 },
+  bannerText: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.9)', marginTop: 8, maxWidth: 560 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  chipish: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  chipishText: { fontFamily: font.semibold, fontSize: 12.5, color: '#FFFFFF' },
+  idCard: { borderRadius: 18, padding: 16, backgroundColor: 'rgba(5,16,40,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignSelf: 'stretch' },
+  idHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  idTitle: { fontFamily: font.serifSemi, fontSize: 18, color: '#FFFFFF' },
+  idRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  idRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)' },
+  idLabel: { width: 92, fontFamily: font.semibold, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' },
+  idValue: { flex: 1, fontFamily: font.semibold, fontSize: 13, color: '#FFFFFF' },
+
+  quote: { flexDirection: 'row', gap: 14, marginTop: 16, padding: 18, paddingLeft: 20, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.divider, borderLeftWidth: 4, borderLeftColor: c.primary },
+  quoteMark: { fontFamily: font.serif, fontSize: 52, lineHeight: 52, color: c.primary, marginTop: -4 },
+  quoteText: { fontFamily: font.serifSemi, fontStyle: 'italic', fontSize: 17, lineHeight: 25, color: c.text },
+  quoteBy: { fontFamily: font.bold, fontSize: 11, color: c.gold, textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 8, textAlign: 'right' },
+
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
+  feature: { flexGrow: 1, flexBasis: '22%', minWidth: 140, minHeight: 130, padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.divider, overflow: 'hidden' },
+  featureBlob: { position: 'absolute', top: -34, right: -34, width: 110, height: 110, borderRadius: 55 },
+  featureIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  featureTitle: { fontFamily: font.bold, fontSize: 15.5, color: c.text },
+  featureSub: { fontFamily: font.regular, fontSize: 13, color: c.muted, marginTop: 3 },
+
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   brand: { flex: 1, fontFamily: font.serifSemi, fontSize: 18, color: c.text },
   avatar: { borderRadius: 999 },
@@ -326,15 +427,15 @@ const makeStyles = (c) => ({
   heroTitle: { fontFamily: font.serif, fontSize: 30, lineHeight: 36, color: '#fff', marginTop: 8 },
   heroSub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginTop: 6 },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 16, marginTop: 16,
-    backgroundColor: '#FFFFFF', borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 16,
+    backgroundColor: c.surface, borderRadius: 14,
   },
   searchInput: {
-    flex: 1, height: '100%', fontFamily: font.medium, fontSize: 15, color: '#1B1B1B',
+    flex: 1, height: '100%', fontFamily: font.medium, fontSize: 15, color: c.text,
     ...(Platform.OS === 'web' && { outlineStyle: 'none' }),
   },
   kbd: {
-    fontFamily: font.semibold, fontSize: 11, color: '#8A8A8A', borderWidth: 1, borderColor: '#DDDDDD',
+    fontFamily: font.semibold, fontSize: 11, color: c.faint, borderWidth: 1, borderColor: c.border,
     borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1,
   },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },

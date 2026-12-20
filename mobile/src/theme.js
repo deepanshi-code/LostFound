@@ -35,17 +35,18 @@ const light = {
   glass: 'rgba(255, 255, 255, 0.94)',
 };
 
+// Dark mode is deep navy (like a university portal), not plain black
 const dark = {
-  bg: '#121212',
-  sky: ['#121212', '#121212', '#121212'],
-  surface: '#1F1F1F',
-  card: '#1A1A1A',
-  raised: '#2C2C2C',
-  border: '#3A3A3A',
-  divider: '#272727',
-  text: '#F7F7F7',
-  muted: '#B0B0B0',
-  faint: '#7D7D7D',
+  bg: '#0B1430',
+  sky: ['#0B1430', '#0B1430', '#0B1430'],
+  surface: '#16223F',
+  card: '#111C38',
+  raised: '#24325A',
+  border: '#2E3D66',
+  divider: '#1E2B4E',
+  text: '#F4F6FC',
+  muted: '#AEB8D2',
+  faint: '#7886A8',
   primary: '#7FAAFF',
   primaryEnd: '#5B8CFF',
   primarySoft: '#1A2540',
@@ -63,7 +64,7 @@ const dark = {
   danger: '#FF8A70',
   dangerSoft: '#2D1A15',
   shadow: 'rgba(0, 0, 0, 0.5)',
-  glass: 'rgba(26, 26, 26, 0.94)',
+  glass: 'rgba(17, 28, 56, 0.94)',
 };
 
 // Plus Jakarta Sans, loaded in App.js. Custom fonts carry their own weight, so use fontFamily, not fontWeight.

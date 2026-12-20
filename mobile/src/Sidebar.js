@@ -1,0 +1,128 @@
+// Desktop side menu (portal style): brand, a small profile card, a module search and the main menu.
+// Used as the tab bar on wide screens; phones keep the bottom tab bar.
+import { useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useAuth } from './AuthContext';
+import { BrandMark } from './decor';
+import { font, tint, useStyles, useTheme } from './theme';
+import { Avatar } from './ui';
+
+const MENU = {
+  Browse: ['Home', 'home'],
+  Explore: ['Explore categories', 'compass'],
+  Report: ['Report an item', 'add-circle'],
+  Activity: ['My activity', 'albums'],
+  Profile: ['Profile & settings', 'person'],
+};
+
+export default function Sidebar({ state, descriptors, navigation }) {
+  const { user, signOut } = useAuth();
+  const { colors: c, isDark } = useTheme();
+  const s = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+
+  const items = state.routes
+    .map((route, index) => ({ route, index, label: MENU[route.name]?.[0] || route.name, icon: MENU[route.name]?.[1] || 'ellipse' }))
+    .concat(user.is_admin ? [{ route: { key: 'moderation', name: 'Moderation' }, index: -1, label: 'Moderation', icon: 'shield-checkmark', stack: true }] : [])
+    .filter((it) => it.label.toLowerCase().includes(search.trim().toLowerCase()));
+
+  const open = (it) => {
+    if (it.stack) { navigation.navigate('Moderation'); return; }
+    const event = navigation.emit({ type: 'tabPress', target: it.route.key, canPreventDefault: true });
+    if (state.index !== it.index && !event.defaultPrevented) navigation.navigate(it.route.name, it.route.params);
+  };
+
+  return (
+    <View style={[s.side, { paddingTop: insets.top + 22 }]}>
+      <View style={s.brand}>
+        <BrandMark size={40} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.brandName}>Campus Lost & Found</Text>
+          <Text style={s.brandSub}>Student portal</Text>
+        </View>
+      </View>
+
+      <View style={s.profile}>
+        <Avatar name={user.name} size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.profileName} numberOfLines={1}>{user.name}</Text>
+          <Text style={s.profileSub} numberOfLines={1}>{user.email}</Text>
+        </View>
+      </View>
+      <View style={s.roleRow}>
+        <View style={[s.role, { backgroundColor: tint(c.found, isDark) }]}>
+          <Ionicons name="checkmark-circle" size={12} color={c.found} />
+          <Text style={[s.roleText, { color: c.found }]}>Verified student</Text>
+        </View>
+        {user.is_admin ? (
+          <View style={[s.role, { backgroundColor: tint(c.gold, isDark) }]}>
+            <Ionicons name="shield-checkmark" size={12} color={c.gold} />
+            <Text style={[s.roleText, { color: c.gold }]}>Moderator</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={s.search}>
+        <Ionicons name="search" size={15} color={c.faint} />
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search menu…" placeholderTextColor={c.faint} style={s.searchInput} />
+      </View>
+
+      <Text style={s.menuLabel}>Main menu</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 4 }}>
+        {items.map((it) => {
+          const active = !it.stack && state.index === it.index;
+          const badge = !it.stack ? descriptors[it.route.key]?.options.tabBarBadge : null;
+          return (
+            <Pressable
+              key={it.route.key}
+              onPress={() => open(it)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={({ hovered }) => [s.item, active && s.itemActive, hovered && !active && { backgroundColor: c.surface }]}
+            >
+              <View style={[s.itemIcon, { backgroundColor: active ? c.primary : c.surface }]}>
+                <Ionicons name={active ? it.icon : `${it.icon}-outline`} size={17} color={active ? '#FFFFFF' : c.muted} />
+              </View>
+              <Text style={[s.itemText, active && { color: c.text }]}>{it.label}</Text>
+              {badge ? <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View> : <Ionicons name="chevron-forward" size={14} color={c.faint} />}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Pressable onPress={() => signOut()} style={({ hovered }) => [s.item, s.logout, hovered && { backgroundColor: tint(c.danger, isDark) }]} accessibilityRole="button">
+        <View style={[s.itemIcon, { backgroundColor: tint(c.danger, isDark) }]}><Ionicons name="log-out-outline" size={17} color={c.danger} /></View>
+        <Text style={[s.itemText, { color: c.danger }]}>Log out</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const makeStyles = (c) => ({
+  side: { width: 272, backgroundColor: c.card, borderRightWidth: 1, borderRightColor: c.divider, paddingHorizontal: 16, paddingBottom: 18 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: c.divider },
+  brandName: { fontFamily: font.serifSemi, fontSize: 17, color: c.text },
+  brandSub: { fontFamily: font.medium, fontSize: 12, color: c.faint, marginTop: 1 },
+
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 12, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.divider },
+  profileName: { fontFamily: font.bold, fontSize: 14, color: c.text },
+  profileSub: { fontFamily: font.regular, fontSize: 12, color: c.muted, marginTop: 2 },
+  roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  role: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 999 },
+  roleText: { fontFamily: font.semibold, fontSize: 11 },
+
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 12, marginTop: 16, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.divider },
+  searchInput: { flex: 1, height: '100%', fontFamily: font.medium, fontSize: 13, color: c.text, ...(Platform.OS === 'web' && { outlineStyle: 'none' }) },
+
+  menuLabel: { fontFamily: font.bold, fontSize: 11, color: c.faint, textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 22, marginBottom: 10, paddingHorizontal: 4 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, paddingHorizontal: 8, borderRadius: 12 },
+  itemActive: { backgroundColor: c.primarySoft },
+  itemIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  itemText: { flex: 1, fontFamily: font.semibold, fontSize: 14, color: c.muted },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.lost, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: font.bold, fontSize: 11, color: '#FFFFFF' },
+  logout: { marginTop: 8 },
+});
