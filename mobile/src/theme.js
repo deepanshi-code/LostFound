@@ -81,7 +81,8 @@ export const font = {
   quote: 'SourceSerif4_600SemiBold',
 };
 
-const THEME_KEY = 'lf_theme';
+// v2: everyone starts on the dark portal theme once, even if they picked Light before
+const THEME_KEY = 'lf_theme_v2';
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {

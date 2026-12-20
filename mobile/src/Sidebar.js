@@ -11,7 +11,7 @@ import { font, tint, useStyles, useTheme } from './theme';
 import { Avatar } from './ui';
 
 const MENU = {
-  Browse: ['Home', 'home'],
+  Browse: ['Dashboard', 'speedometer'],
   Explore: ['Explore categories', 'compass'],
   Report: ['Report an item', 'add-circle'],
   Activity: ['My activity', 'albums'],
@@ -67,9 +67,14 @@ export default function Sidebar({ state, descriptors, navigation }) {
       <View style={s.profile}>
         <Avatar name={user.name} size={42} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={s.profileName} numberOfLines={1}>{user.name}</Text>
-          <Text style={s.profileSub} numberOfLines={1}>{user.email}</Text>
+          <Text style={s.profileName} numberOfLines={1}>{user.name.toUpperCase()}</Text>
+          <Text style={s.profileSub} numberOfLines={1}>{user.is_admin ? 'Student · Moderator' : 'Student'}</Text>
         </View>
+      </View>
+      <View style={s.idBox}>
+        <Ionicons name="mail-outline" size={14} color={c.muted} />
+        <Text style={s.idBoxLabel}>Email</Text>
+        <Text style={s.idBoxValue} numberOfLines={1}>{user.email}</Text>
       </View>
       <View style={s.roleRow}>
         <View style={[s.role, { backgroundColor: tint(c.found, isDark) }]}>
@@ -139,6 +144,9 @@ const makeStyles = (c) => ({
   profile: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 12, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.divider },
   profileName: { fontFamily: font.bold, fontSize: 14, color: c.text },
   profileSub: { fontFamily: font.regular, fontSize: 12, color: c.muted, marginTop: 2 },
+  idBox: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 10, height: 34, borderRadius: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.divider },
+  idBoxLabel: { fontFamily: font.medium, fontSize: 12, color: c.muted },
+  idBoxValue: { flex: 1, textAlign: 'right', fontFamily: font.bold, fontSize: 12, color: c.text },
   roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   role: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 999 },
   roleText: { fontFamily: font.semibold, fontSize: 11 },

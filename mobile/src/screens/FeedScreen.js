@@ -39,7 +39,13 @@ export default function FeedScreen({ navigation, route }) {
   const cols = width >= 1100 ? 4 : width >= 700 ? 3 : 2;
   const desktop = width >= 1024; // matches the side menu in App.js
   const sideBySide = width >= 900;
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const now = new Date();
+  const weekday = now.toLocaleDateString('en-IN', { weekday: 'short' }).toUpperCase();
+  const dayMonthYear = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  // Indian academic year runs July to June, e.g. "2026-27"
+  const startYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const session = `${startYear}-${String(startYear + 1).slice(2)}`;
+  const listRef = useRef(null);
 
   const [type, setType] = useState('all');
   const [category, setCategory] = useState(null);
@@ -119,45 +125,48 @@ export default function FeedScreen({ navigation, route }) {
 
   const cat = category ? categoryMeta(category) : null;
   const header = (
-    <View style={{ paddingTop: insets.top + 12 }}>
-      {/* Top bar: on desktop the side menu already shows the brand, so show the page name and date instead */}
-      <View style={s.topRow}>
-        {desktop ? (
-          <View style={{ flex: 1 }}>
-            <Text style={s.topEyebrow}>Student portal</Text>
-            <Text style={s.topTitle}>Dashboard</Text>
+    <View style={{ paddingTop: insets.top + (desktop ? 0 : 12) }}>
+      {/* Top bar, like a student portal header */}
+      {desktop ? (
+        <View style={s.portalBar}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.portalTitle} numberOfLines={1}>Campus Lost & Found</Text>
+            <Text style={s.portalSub}>Student portal</Text>
           </View>
-        ) : (
-          <>
-            <BrandMark size={32} />
-            <Text style={s.brand} numberOfLines={1}>Campus Lost & Found</Text>
-          </>
-        )}
-        {desktop ? (
-          <View style={s.dateChip}>
+          <Pressable onPress={() => { clearFilters(); listRef.current?.scrollToOffset?.({ offset: 0, animated: true }); }} accessibilityLabel="Home" style={({ hovered }) => [s.homeBtn, hovered && { opacity: 0.9 }]}>
+            <Ionicons name="home-outline" size={20} color="#FFFFFF" />
+          </Pressable>
+          <View style={s.sessionChip}>
             <Ionicons name="calendar-outline" size={14} color={c.primary} />
-            <Text style={s.dateText}>{today}</Text>
+            <Text style={s.sessionLabel}>Session</Text>
+            <Text style={s.sessionValue}>{session}</Text>
           </View>
-        ) : null}
-        {desktop ? (
+          <View style={s.dateBox}>
+            <Text style={s.dateDay}>{weekday}</Text>
+            <Text style={s.dateFull}>{dayMonthYear}</Text>
+          </View>
           <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={({ hovered }) => [s.nameChip, hovered && { borderColor: c.primary }]}>
-            <Avatar name={user.name} size={30} />
+            <Avatar name={user.name} size={32} />
             <Text style={s.nameChipText}>{firstName}</Text>
             <Ionicons name="chevron-down" size={14} color={c.muted} />
           </Pressable>
-        ) : (
+        </View>
+      ) : (
+        <View style={s.topRow}>
+          <BrandMark size={32} />
+          <Text style={s.brand} numberOfLines={1}>Campus Lost & Found</Text>
           <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Profile" style={s.avatar}>
             <Avatar name={user.name} size={36} />
           </Pressable>
-        )}
-      </View>
+        </View>
+      )}
 
-      {/* Search card */}
+      {/* Search card with the student's chip on the right */}
       <View style={[s.searchCard, desktop && s.searchCardRow]}>
-        <View style={[s.search, desktop && { flex: 1, maxWidth: 640 }]}>
+        <View style={[s.search, desktop && { flex: 1, maxWidth: 680 }]}>
           <Ionicons name="search" size={17} color={c.faint} />
           <TextInput
-            ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search lost and found items, places…" placeholderTextColor={c.faint}
+            ref={searchRef} value={query} onChangeText={setQuery} placeholder="Search lost and found items, places, categories…" placeholderTextColor={c.faint}
             returnKeyType="search" style={s.searchInput}
           />
           {query ? (
@@ -179,46 +188,7 @@ export default function FeedScreen({ navigation, route }) {
 
       {!filtered ? (
         <>
-          {/* Welcome banner with a campus card, like a student portal */}
-          <BrandGradient style={s.banner}>
-            <View style={[s.bannerRow, !sideBySide && { flexDirection: 'column' }]}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.bannerEyebrow}>{greeting()}</Text>
-                <Text style={s.bannerTitle}>Welcome back, {firstName}</Text>
-                <Text style={s.bannerText}>Your campus lost and found portal: report items, get matched automatically and hand things back safely.</Text>
-                <View style={s.chips}>
-                  <Chipish icon="checkmark-circle-outline" text="Verified student" s={s} />
-                  {stats ? <Chipish icon="help-buoy-outline" text={`${stats.lost_open} still lost`} s={s} /> : null}
-                  {stats ? <Chipish icon="hand-left-outline" text={`${stats.found_open} waiting for owners`} s={s} /> : null}
-                  {stats ? <Chipish icon="ribbon-outline" text={`${stats.reunited} returned`} s={s} /> : null}
-                </View>
-                <View style={s.heroActions}>
-                  <Pressable onPress={() => report('lost')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnSolid, (pressed || hovered) && { opacity: 0.9 }]} accessibilityRole="button">
-                    <Ionicons name="help-buoy-outline" size={18} color="#1B1B1B" />
-                    <Text style={[s.heroBtnText, { color: '#1B1B1B' }]}>I lost something</Text>
-                  </Pressable>
-                  <Pressable onPress={() => report('found')} style={({ pressed, hovered }) => [s.heroBtn, s.heroBtnOutline, (pressed || hovered) && { backgroundColor: 'rgba(255,255,255,0.12)' }]} accessibilityRole="button">
-                    <Ionicons name="hand-left-outline" size={18} color="#fff" />
-                    <Text style={s.heroBtnText}>I found something</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={[s.idCard, sideBySide && { width: 320 }]}>
-                <View style={s.idHead}>
-                  <Text style={s.idTitle}>Your campus card</Text>
-                  <Ionicons name="id-card-outline" size={20} color="rgba(255,255,255,0.8)" />
-                </View>
-                <IdRow label="Name" value={user.name} s={s} />
-                <IdRow label="Email" value={user.email} s={s} />
-                <IdRow label="Role" value={user.is_admin ? 'Student · Moderator' : 'Student'} s={s} />
-                <IdRow label="Email alerts" value={user.notify_email === false ? 'Off' : 'On'} s={s} />
-                <IdRow label="Status" value="Active" s={s} last />
-              </View>
-            </View>
-          </BrandGradient>
-
-          {/* Tip of the day, as a quote */}
+          {/* Quote card (tip of the day) */}
           <View style={s.quote}>
             <Text style={s.quoteMark}>“</Text>
             <View style={{ flex: 1 }}>
@@ -226,6 +196,35 @@ export default function FeedScreen({ navigation, route }) {
               <Text style={s.quoteBy}>— Campus tip of the day</Text>
             </View>
           </View>
+
+          {/* Welcome banner with the digital campus card */}
+          <BrandGradient style={s.banner}>
+            <View style={[s.bannerRow, !sideBySide && { flexDirection: 'column' }]}>
+              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+                <View style={s.welcomeRow}>
+                  <Text style={s.bannerTitle}>Welcome back, {firstName.toUpperCase()}</Text>
+                  <Ionicons name="star" size={22} color="#F2C14E" />
+                </View>
+                <Text style={s.bannerText}>Your Campus Lost & Found portal gives you one place to report lost and found items, get matched automatically, review responses and hand things back safely.</Text>
+                <View style={s.chips}>
+                  <Chipish text={`Email: ${user.email}`} s={s} />
+                  <Chipish text={`Role: ${user.is_admin ? 'Student · Moderator' : 'Student'}`} s={s} />
+                  {stats ? <Chipish text={`Still lost: ${stats.lost_open}`} s={s} /> : null}
+                  {stats ? <Chipish text={`Waiting for owners: ${stats.found_open}`} s={s} /> : null}
+                  {stats ? <Chipish text={`Returned: ${stats.reunited}`} s={s} /> : null}
+                </View>
+              </View>
+
+              <View style={[s.idCard, sideBySide && { width: 360 }]}>
+                <Text style={s.idTitle}>Digital Campus Card</Text>
+                <IdLine label="Name" value={user.name} s={s} />
+                <IdLine label="Email" value={user.email} s={s} />
+                <IdLine label="Role" value={user.is_admin ? 'Student, Moderator' : 'Student'} s={s} />
+                <IdLine label="Email alerts" value={user.notify_email === false ? 'Off' : 'On'} s={s} />
+                <IdLine label="Status" value="Active" s={s} />
+              </View>
+            </View>
+          </BrandGradient>
 
           {/* Quick links */}
           <View style={s.featureGrid}>
@@ -320,6 +319,7 @@ export default function FeedScreen({ navigation, route }) {
   return (
     <View style={[ui.screen, { backgroundColor: c.bg }]}>
       <FlatList
+        ref={listRef}
         key={`grid-${cols}`} // numColumns can't change on the fly, so remount when it does
         contentContainerStyle={[ui.content, { maxWidth: 1240, paddingBottom: 120 }]}
         data={loaded ? items : Array.from({ length: cols * 2 }, (_, i) => ({ id: `sk${i}`, skeleton: true }))}
@@ -359,23 +359,22 @@ export default function FeedScreen({ navigation, route }) {
   );
 }
 
-function Chipish({ icon, text, s }) {
+function Chipish({ text, s }) {
   return (
     <View style={s.chipish}>
-      <Ionicons name={icon} size={14} color="#FFFFFF" />
-      <Text style={s.chipishText}>{text}</Text>
+      <Text style={s.chipishText} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
 
-function IdRow({ label, value, s, last }) {
+function IdLine({ label, value, s }) {
   return (
-    <View style={[s.idRow, !last && s.idRowBorder]}>
-      <Text style={s.idLabel}>{label}</Text>
-      <Text style={s.idValue} numberOfLines={1}>{value}</Text>
-    </View>
+    <Text style={s.idLine} numberOfLines={1}>
+      <Text style={s.idLineLabel}>{label}: </Text>{value}
+    </Text>
   );
 }
+
 
 // A quick-link card with a coloured icon and a soft shape in the corner
 function Feature({ icon, color, title, sub, onPress, s }) {
@@ -401,6 +400,19 @@ function StatTile({ value, label, icon, color, bg, onPress, s }) {
 }
 
 const makeStyles = (c) => ({
+  portalBar: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 16, paddingBottom: 16, marginBottom: 18, borderBottomWidth: 1, borderBottomColor: c.divider },
+  portalTitle: { fontFamily: font.bold, fontSize: 18, color: c.text },
+  portalSub: { fontFamily: font.bold, fontSize: 11.5, color: c.muted, textTransform: 'uppercase', letterSpacing: 1.6, marginTop: 2 },
+  homeBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: c.primaryEnd, alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(40,90,240,0.35)' },
+  sessionChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  sessionLabel: { fontFamily: font.bold, fontSize: 11.5, color: c.muted, textTransform: 'uppercase', letterSpacing: 1.2 },
+  sessionValue: { fontFamily: font.bold, fontSize: 14, color: c.text },
+  dateBox: { alignItems: 'flex-end', paddingHorizontal: 4 },
+  dateDay: { fontFamily: font.bold, fontSize: 11, color: c.muted, letterSpacing: 1.2 },
+  dateFull: { fontFamily: font.bold, fontSize: 15, color: c.text },
+  welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  idLine: { fontFamily: font.regular, fontSize: 14, color: '#FFFFFF', marginTop: 12 },
+  idLineLabel: { fontFamily: font.bold, color: '#FFFFFF' },
   nameChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 6, paddingRight: 12, borderRadius: 999, borderWidth: 1, borderColor: c.divider, backgroundColor: c.card },
   nameChipText: { fontFamily: font.bold, fontSize: 14, color: c.text },
   searchCardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
