@@ -3,7 +3,7 @@ import { StyleSheet, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Calm, photo-first palette (Airbnb / Apple feel): white space, refined greys, one brand blue.
-// University look: violet as the brand colour with a gold accent, on white. Red/green are used only for Lost/Found status.
+// University look: royal blue on navy (like a student portal) as the brand colour with a gold accent, on white. Red/green are used only for Lost/Found status.
 const light = {
   bg: '#FFFFFF',
   sky: ['#FFFFFF', '#FFFFFF', '#FFFFFF'], // page background (flat on purpose)
@@ -15,10 +15,10 @@ const light = {
   text: '#222222',
   muted: '#6A6A6A',
   faint: '#929292',
-  primary: '#6D4AFF',
-  primaryEnd: '#5434E0',  // brand gradient end
-  primarySoft: '#F0ECFF',
-  brand: ['#7C5CFF', '#5232D8'], // violet band for headers and primary buttons
+  primary: '#2F5BD8',
+  primaryEnd: '#1E3A9E',  // brand gradient end
+  primarySoft: '#EAF0FF',
+  brand: ['#2D4FC4', '#1C2F78'], // royal blue band for headers and primary buttons
   gold: '#A8780F',
   goldSoft: '#FBF3DE',
   onPrimary: '#FFFFFF',
@@ -37,20 +37,20 @@ const light = {
 
 // Dark mode is deep navy (like a university portal), not plain black
 const dark = {
-  bg: '#0B1430',
-  sky: ['#0B1430', '#0B1430', '#0B1430'],
-  surface: '#16223F',
-  card: '#111C38',
-  raised: '#24325A',
-  border: '#2E3D66',
-  divider: '#1E2B4E',
+  bg: '#0E1B3D',
+  sky: ['#0E1B3D', '#0E1B3D', '#0E1B3D'],
+  surface: '#1A2B57',
+  card: '#13244B',
+  raised: '#22356A',
+  border: '#2C4178',
+  divider: '#20325F',
   text: '#F4F6FC',
   muted: '#AEB8D2',
   faint: '#7886A8',
-  primary: '#A995FF',
-  primaryEnd: '#8B73FF',
-  primarySoft: '#251D4D',
-  brand: ['#7352FF', '#4E2FCC'],
+  primary: '#6E95FF',
+  primaryEnd: '#3E6BF0',
+  primarySoft: '#1D3168',
+  brand: ['#2D4FC4', '#1C2F78'],
   gold: '#E6B84A',
   goldSoft: '#2B2414',
   onPrimary: '#FFFFFF',
@@ -64,7 +64,7 @@ const dark = {
   danger: '#FF8A70',
   dangerSoft: '#2D1A15',
   shadow: 'rgba(0, 0, 0, 0.5)',
-  glass: 'rgba(17, 28, 56, 0.94)',
+  glass: 'rgba(19, 36, 75, 0.94)',
 };
 
 // Plus Jakarta Sans, loaded in App.js. Custom fonts carry their own weight, so use fontFamily, not fontWeight.
