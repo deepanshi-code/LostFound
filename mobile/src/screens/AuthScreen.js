@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
+  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -115,10 +115,12 @@ export default function AuthScreen() {
   const wide = width >= 960;
 
   return (
-    // Campus photo, blurred, behind a frosted glass login card (assets/campus.jpg: replace it with your own photo)
-    <ImageBackground source={CAMPUS} resizeMode="cover" blurRadius={wide ? 6 : 4} style={{ flex: 1, backgroundColor: '#0E2347' }}>
+    // Campus photo, lightly blurred, behind a frosted glass login card (assets/campus.jpg: replace it with your own photo).
+    // The photo is stretched to cover the whole screen; ImageBackground drew it at its own pixel size on the web.
+    <View style={{ flex: 1, backgroundColor: '#0E2347', overflow: 'hidden' }}>
+      <Image source={CAMPUS} resizeMode="cover" blurRadius={wide ? 3 : 2} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
       <LinearGradient
-        colors={['rgba(8,24,58,0.62)', 'rgba(8,24,58,0.28)', 'rgba(8,24,58,0.70)']}
+        colors={['rgba(8,24,58,0.50)', 'rgba(8,24,58,0.15)', 'rgba(8,24,58,0.55)']}
         start={{ x: 0, y: 0 }} end={{ x: wide ? 1 : 0, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
@@ -260,7 +262,7 @@ export default function AuthScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </ImageBackground>
+    </View>
   );
 }
 
